@@ -12,15 +12,19 @@ export type ChangedFile = z.infer<typeof ChangedFile>;
 // Generated, or pages kept whole as test data, so their size says little.
 const NOT_COUNTED = ["pnpm-lock.yaml", "packages/rules/clean-pages/"];
 
-function readAllowedPaths(issue: string): string[] {
-  const lines = issue.replaceAll(/<!--.*?(?:-->|$)/gs, "").split(/\r?\n/);
-  const heading = lines.findIndex((line) =>
-    /^#+\s+allowed paths\s*$/i.test(line),
-  );
-  if (heading === -1) return [];
+// Comments and code blocks, which may hold an old or an example section.
+const HIDDEN = /<!--.*?(?:-->|$)|```.*?```|~~~.*?~~~/gs;
+const START = /^ {0,3}#{1,6}\s+allowed paths:?\s*$/i;
+// Any other heading, including one written as a line of text over dashes.
+const END = /^ {0,3}(?:#{1,6}(?:\s|$)|-{2,}\s*$|=+\s*$)/;
 
-  const section = lines.slice(heading + 1);
-  const end = section.findIndex((line) => /^#+\s/.test(line));
+function readAllowedPaths(issue: string): string[] {
+  const lines = issue.replaceAll(HIDDEN, "").split(/\r?\n/);
+  const start = lines.findIndex((line) => START.test(line));
+  if (start === -1) return [];
+
+  const section = lines.slice(start + 1);
+  const end = section.findIndex((line) => END.test(line));
   return section
     .slice(0, end === -1 ? undefined : end)
     .flatMap((line) => [...line.matchAll(/`([^`]+)`/g)])

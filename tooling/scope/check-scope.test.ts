@@ -6,7 +6,12 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import type { ChangedFile } from "./scope.ts";
 
-type GitHub = { issue?: string; files?: ChangedFile[]; status?: number };
+type GitHub = {
+  issue?: string | null;
+  isPullRequest?: boolean;
+  files?: ChangedFile[];
+  status?: number;
+};
 
 const file = (filename: string, changes = 1): ChangedFile => ({
   filename,
@@ -17,16 +22,18 @@ const file = (filename: string, changes = 1): ChangedFile => ({
 /** Runs the script as the workflow does, against a stand-in for GitHub. */
 async function check(
   description: string,
-  { issue = "", files = [], status = 200 }: GitHub,
+  { issue = "", isPullRequest = false, files = [], status = 200 }: GitHub,
   { author = "someone", labels = "[]" } = {},
 ) {
   const requests: string[] = [];
-  const server = createServer(({ url = "" }, response) => {
-    requests.push(url);
-    const page = Number(new URL(url, "http://x").searchParams.get("page"));
+  const server = createServer(({ url = "", headers }, response) => {
+    requests.push(`${headers.authorization} ${url}`);
+    const { searchParams } = new URL(url, "http://x");
+    const page = Number(searchParams.get("page") ?? 1);
+    const size = Number(searchParams.get("per_page") ?? 30);
     const answer = url.includes("/issues/")
-      ? { body: issue }
-      : files.slice((page - 1) * 100, page * 100);
+      ? { body: issue, ...(isPullRequest && { pull_request: {} }) }
+      : files.slice((page - 1) * size, page * size);
     response.writeHead(status).end(JSON.stringify(answer));
   });
   await new Promise<void>((resolve) => {
@@ -71,16 +78,46 @@ test("passes a pull request that stays in scope", async () => {
 
   expect(run.output).toBe("");
   expect(run.passed).toBe(true);
-  expect(run.requests[0]).toBe("/repos/a/b/issues/12");
+  expect(run.requests).toEqual([
+    "Bearer token /repos/a/b/issues/12",
+    "Bearer token /repos/a/b/pulls/7/files?per_page=100&page=1",
+  ]);
 });
 
-test("fails and names a file outside, even on the second page", async () => {
-  const inside = Array.from({ length: 100 }, (_, i) => file(`src/${i}.ts`));
-  const files = [...inside, file("docs/a.md")];
+const inScope = (count: number) =>
+  Array.from({ length: count }, (_, index) => file(`src/${index}.ts`, 0));
+
+test("fails and names files outside, whichever page they are on", async () => {
+  const files = [file("docs/a.md"), ...inScope(200), file("docs/z.md")];
   const run = await check("Closes #12", { issue, files });
 
   expect(run.passed).toBe(false);
   expect(run.output).toContain('"docs/a.md"');
+  expect(run.output).toContain('"docs/z.md"');
+});
+
+test("fails when GitHub may not have listed every file", async () => {
+  const below = await check("Closes #12", { issue, files: inScope(2999) });
+  const at = await check("Closes #12", { issue, files: inScope(3000) });
+
+  expect(below.passed).toBe(true);
+  expect(at.passed).toBe(false);
+  expect(at.output).toContain("too many to check");
+});
+
+test("fails when the link is to a pull request, which could allow itself", async () => {
+  const files = [file("src/a.ts")];
+  const run = await check("Closes #7", { issue, isPullRequest: true, files });
+
+  expect(run.passed).toBe(false);
+  expect(run.output).toContain("#7 is a pull request");
+});
+
+test("fails when the issue is empty", async () => {
+  const run = await check("Closes #12", { issue: null, files: inScope(1) });
+
+  expect(run.passed).toBe(false);
+  expect(run.output).toContain("no allowed paths");
 });
 
 test("warns over 300 changed lines, without failing", async () => {
@@ -104,10 +141,11 @@ test("fails without exactly one linked issue in this repo", async () => {
 });
 
 test("fails, and says why, when GitHub can't answer", async () => {
-  const run = await check("Closes #12", { issue, status: 500 });
-
-  expect(run.passed).toBe(false);
-  expect(run.output).toContain("500");
+  for (const status of [404, 500]) {
+    const run = await check("Closes #12", { issue, status });
+    expect(run.passed).toBe(false);
+    expect(run.output).toContain(`GitHub answered ${status}`);
+  }
 });
 
 test("leaves out Dependabot, and pull requests labelled planning", async () => {

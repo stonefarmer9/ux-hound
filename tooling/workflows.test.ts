@@ -113,6 +113,14 @@ test("updates are weekly, with Oxlint and TypeScript together", () => {
 `);
 });
 
+test("the scope job can read the issue and the pull request", () => {
+  const job = check.slice(check.indexOf("  scope:")).join("\n");
+
+  expect(job).toMatch(
+    /^ {4}permissions:\n {6}contents: read\n {6}issues: read\n {6}pull-requests: read\n {4}steps:/m,
+  );
+});
+
 test("the check job waits for every other job", () => {
   const jobs = check
     .slice(check.indexOf("jobs:"))

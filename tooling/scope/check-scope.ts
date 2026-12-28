@@ -10,7 +10,11 @@ const Settings = z.object({
   GH_TOKEN: z.string(),
   PR_NUMBER: z.string().regex(/^\d+$/),
 });
-const Issue = z.object({ body: z.string().nullable() });
+const Issue = z.object({
+  body: z.string().nullable(),
+  // Only there when the number belongs to a pull request.
+  pull_request: z.unknown().optional(),
+});
 
 const PAGE_SIZE = 100;
 // GitHub lists no more than this, so beyond it we can't see every file.
@@ -42,6 +46,10 @@ async function checkScope(issueNumber: string | undefined) {
     return "Link exactly one issue, so this check knows which files may change.";
   }
   const issue = Issue.parse(await askGitHub(`issues/${issueNumber}`));
+  // GitHub counts pull requests as issues, so one could list its own paths.
+  if (issue.pull_request !== undefined) {
+    return `#${issueNumber} is a pull request. Link the issue it is for instead.`;
+  }
   const files = await listChangedFiles();
   if (files.length >= MOST_FILES) {
     return `This changes ${MOST_FILES} files or more, too many to check. Split it up.`;
