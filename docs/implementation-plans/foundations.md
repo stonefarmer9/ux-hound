@@ -96,6 +96,7 @@ Pure packages also set `types` to an empty list. With no browser or Node types, 
 
 ```text
 .oxlintrc.json
+tooling/lint.ts          runs both, and says what to do about each problem
 tooling/house-rules/
   house-rules.ts         one plain function for each rule, given a syntax tree
   check-files.ts         finds the files and prints what is wrong
@@ -129,7 +130,7 @@ tooling/standards.test.ts
 
 House rules read the syntax tree from `oxc-parser`, the parser Oxlint itself uses. **Check** that it reports comments and type predicates. It doesn't need type information, so keep out any rule that would.
 
-Every message says what to do instead, not only what is wrong: "Don't cast. Parse outside data with Zod, or fix the type."
+Every message says what to do instead, not only what is wrong: "Don't cast. Parse outside data with Zod, or fix the type." Oxlint only allows custom messages on its `no-restricted-*` rules, and some of its own advice breaks our standards. So `tooling/lint.ts` reads its JSON output, using Zod, and prints our advice instead.
 
 **Tests**
 
