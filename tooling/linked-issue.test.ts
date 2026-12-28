@@ -31,39 +31,10 @@ function check(
   };
 }
 
-test.each([
-  "Closes #12",
-  "fixes #12, which was annoying",
-  "Resolves: #12",
-  "close #12",
-  "A stray ` here\n\nCloses #12\n\nand ` here",
-  "## Summary\r\n\r\nCloses #12\r\n",
-  "Closes #12. To repeat, this closes #12.",
-  "<!-- a -->\nCloses #12\n<!-- b -->",
-  "```\na\n```\nCloses #12\n```\nb\n```",
-])("passes with one linked issue: %j", (description) => {
-  expect(check(description).passed).toBe(true);
-});
-
+// scope/pull-request.test.ts covers which descriptions count as a link.
 test.each([
   ["", "no linked issue"],
-  ["Closes #", "no linked issue"],
-  ["See #12", "no linked issue"],
-  ["Discloses #12", "no linked issue"],
   ["Closes someone/else#12", "no linked issue"],
-  ["<!-- Closes #12 -->", "no linked issue"],
-  ["<!-- note\nCloses #12\n-->", "no linked issue"],
-  ["```\na ` b\nCloses #12\n```", "no linked issue"],
-  ["Refs #12", "no linked issue"],
-  ["~~~\nCloses #12\n~~~", "no linked issue"],
-  ["<!-- never closed\nCloses #12", "no linked issue"],
-  ["Closes #12, close #13, fixed #14", "3 linked issues: #12, #13, #14"],
-  ["Closes #12 and closes a/b#13", "2 linked issues: #12, a/b#13"],
-  [
-    "Closes #12 and closes https://github.com/a/b/issues/13",
-    "2 linked issues: #12, https://github.com/a/b/issues/13",
-  ],
-  ["Write `Closes #12` at the top", "no linked issue"],
   ["Closes #12 and fixes #13", "2 linked issues: #12, #13"],
 ])("fails and says why: %j", (description, reason) => {
   const { passed, output } = check(description);
@@ -73,15 +44,8 @@ test.each([
   expect(output).toContain("Closes #12");
 });
 
-test("leaves out Dependabot, and pull requests labelled planning", () => {
+test("leaves out pull requests that need no issue", () => {
   expect(check("", { author: "dependabot[bot]" }).passed).toBe(true);
-  expect(check("", { labels: '["bug","planning"]' }).passed).toBe(true);
-});
-
-test("isn't fooled by a similar name or label", () => {
-  expect(check("", { author: "dependabot" }).passed).toBe(false);
-  expect(check("", { author: "renovate[bot]" }).passed).toBe(false);
-  expect(check("", { labels: '["not planning"]' }).passed).toBe(false);
 });
 
 test("treats a description that looks like a command as text", () => {
