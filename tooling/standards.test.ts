@@ -292,7 +292,7 @@ test("advice is ours where Oxlint has none, or recommends what we ban", () => {
   const advice = output.split("\n").filter((line) => line.includes("Instead:"));
 
   expect(advice.join("\n")).not.toMatch(
-    /Write it the way|allow|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
+    /Write it the way|allow|this default export|regular type import|explicitly defining|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
   );
 });
 

@@ -11,9 +11,13 @@ const TYPESCRIPT = {
   "ban-ts-comment":
     "Fix the type error. No comment may hide it, @ts-expect-error included.",
   "consistent-type-assertions": NO_CASTS,
+  "consistent-type-imports":
+    "Use `import type` at the top of the file, from a package you may import.",
   "no-explicit-any": NO_ANY,
   "no-non-null-assertion": "Check for the missing value, and handle it.",
   "no-this-alias": "Use an arrow function, which keeps the same this.",
+  "no-unsafe-function-type":
+    "Write out what it takes and returns, such as `() => string`.",
   "no-unsafe-declaration-merging":
     "Give the class and the interface different names.",
 
@@ -82,6 +86,7 @@ export const ADVICE = new Map([
     "Handle the missing value before you use the result.",
   ],
   ["eslint(no-unsafe-finally)", "Move this out of finally. It hides errors."],
+  ["import(no-default-export)", "Export it by name."],
   ["import(no-nodejs-modules)", NO_SIDE_EFFECTS],
   ["eslint(no-restricted-globals)", NO_SIDE_EFFECTS],
 ]);
