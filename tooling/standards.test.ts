@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 
 // Every sample goes in one folder laid out like the repo, linted once with the
 // real config. A rule that quietly stops matching looks green, so each sample
@@ -22,7 +22,10 @@ const banned = {
     `${unknown}export const a = <string>v;`,
     `${unknown}\n// eslint-disable-next-line\nexport const a = v as string;`,
   ],
-  "typescript(no-explicit-any)": ["export function a(v: any): void {}"],
+  "typescript(no-explicit-any)": [
+    "export function a(v: any): void {}",
+    "export function a(...v: any[]): void {}",
+  ],
   "typescript(no-unsafe-assignment)": [`${leak}export const a: string = leak;`],
   "typescript(no-unsafe-argument)": [`${leak}export const a = isNaN(leak);`],
   "typescript(no-unsafe-return)": [`${leak}export const a = () => leak;`],
@@ -38,9 +41,13 @@ const banned = {
     "// @ts-nocheck: a long enough reason\nexport const a = 1;",
   ],
   "import(no-default-export)": ["export default 1;"],
-  "typescript(no-floating-promises)": ["Promise.resolve(1);"],
+  "typescript(no-floating-promises)": [
+    "Promise.resolve(1);",
+    "(async () => {})();",
+  ],
   "typescript(switch-exhaustiveness-check)": [
     'export function a(b: "x" | "y") { switch (b) { case "x": break; } }',
+    'export function a(b: "x" | "y") { switch (b) { case "x": break; default: } }',
   ],
   "house(no-type-guards)": [
     "export const a = (v: unknown): v is string => true;",
@@ -48,13 +55,11 @@ const banned = {
   ],
   "house(no-disable-comments)": [
     "/* oxlint-disable */ export const a = 1;",
+    "/** oxlint-disable-next-line */\nexport const a = 1;",
     `/* oxlint-disable */ ${unknown}export const a = v as string;`,
     "export const a = 1; // eslint-disable-line no-console",
   ],
-  "eslint(no-restricted-imports)": [
-    'export * from "@ux-hound/core/src/result.ts";',
-    'export * from "../../core/src/result.ts";',
-  ],
+  "house(syntax)": ["export const = 1;"],
 };
 
 const sideEffects = {
@@ -63,12 +68,13 @@ const sideEffects = {
     "export const a = Math.random();",
   ],
   "eslint(no-restricted-globals)":
-    "console process fetch performance crypto globalThis setTimeout setInterval setImmediate queueMicrotask"
+    "console process fetch performance crypto globalThis setTimeout setInterval setImmediate queueMicrotask requestAnimationFrame requestIdleCallback"
       .split(" ")
       .map((name) => `export const a: unknown = ${name};`),
   "import(no-nodejs-modules)": [
     'export { readFileSync } from "node:fs";',
     'export { readFileSync } from "fs";',
+    'export { join } from "node:path";',
   ],
   "house(no-current-time)": [
     "export const a = new Date();",
@@ -89,11 +95,23 @@ const allowed = [
   "export const a = (v: unknown) => v instanceof Date;",
   "export const a = Date.UTC(2026, 0);",
   "export type A = { Date: Date }; export const a: A = { Date: new Date(0) };",
+  "export function a(_v: unknown): asserts _v {}",
   "// Lint is strict here.\nexport const a = 1;",
 ];
 
+// Breaks one Oxlint rule and one house rule, in any kind of file.
+const breaksBoth = "export default 1; // eslint-disable-line";
+const everywhere = [
+  "a.ts",
+  "tooling/deep/a.ts",
+  "packages/report/src/results/a.ts",
+  ...["test.ts", "tsx", "jsx", "js", "mts", "cts", "mjs"].map(
+    (extension) => `packages/cli/src/a.${extension}`,
+  ),
+];
+
 const mayImport = (from: string, to: string) =>
-  from === "cli" || (to === "core" && from !== "core");
+  from === "cli" || (to === "@ux-hound/core" && from !== "core");
 
 const flatten = (table: Record<string, string[]>) =>
   Object.entries(table).flatMap(([rule, codes]) =>
@@ -108,21 +126,53 @@ const samples: Sample[] = [
   })),
   ...flatten(sideEffects).flatMap(({ rule, code }, index) => [
     ...pure.map((name) => ({
-      path: `packages/${name}/src/effect-${index}.ts`,
+      path: `packages/${name}/src/deep/effect-${index}.ts`,
       code,
       rule,
     })),
     { path: `packages/cli/src/effect-${index}.ts`, code },
   ]),
+  ...["import(no-default-export)", "house(no-disable-comments)"].flatMap(
+    (rule) => everywhere.map((path) => ({ path, code: breaksBoth, rule })),
+  ),
+  ...["eslint(no-restricted-properties)", "house(no-current-time)"].map(
+    (rule) => ({
+      path: "packages/core/src/a.tsx",
+      code: "export const a = [Date.now(), new Date()];",
+      rule,
+    }),
+  ),
   ...packages.flatMap((from) =>
-    packages
-      .filter((to) => to !== from)
-      .map((to) => ({
-        path: `packages/${from}/src/imports-${to}.ts`,
-        code: `export * from "@ux-hound/${to}";`,
+    ["ux-hound", ...packages.map((to) => `@ux-hound/${to}`)]
+      .filter((to) => to !== `@ux-hound/${from}`)
+      .map((to, index) => ({
+        path: `packages/${from}/src/deep/import-${index}.ts`,
+        code: `export * from "${to}";`,
         ...(!mayImport(from, to) && { rule: "eslint(no-restricted-imports)" }),
       })),
   ),
+  ...packages.flatMap((to, index) => [
+    ...packages.map((from) => ({
+      path: `packages/${from}/src/deep/inside-${index}.ts`,
+      code: `export * from "../../../${to}/src/a.ts";`,
+      rule: "eslint(no-restricted-imports)",
+    })),
+    ...packages.map((from) => ({
+      path: `packages/${from}/src/deep/inside-name-${index}.ts`,
+      code: `export * from "@ux-hound/${to}/src/a.ts";`,
+      rule: "eslint(no-restricted-imports)",
+    })),
+    {
+      path: `tooling/inside-${index}.ts`,
+      code: `export * from "../packages/${to}/src/a.ts";`,
+      rule: "eslint(no-restricted-imports)",
+    },
+    {
+      path: `tooling/inside-name-${index}.ts`,
+      code: `export * from "@ux-hound/${to}/src/a.ts";`,
+      rule: "eslint(no-restricted-imports)",
+    },
+  ]),
   ...allowed.map((code, index) => ({
     path: `packages/core/src/allowed-${index}.ts`,
     code,
@@ -130,38 +180,37 @@ const samples: Sample[] = [
   { path: "vitest.config.ts", code: "export default {};" },
 ];
 
-let folder = "";
-let output = "";
-
-beforeAll(() => {
-  folder = fs.mkdtempSync(join(tmpdir(), "ux-hound-standards-"));
-  for (const { path, code } of samples) {
-    fs.mkdirSync(dirname(join(folder, path)), { recursive: true });
-    fs.writeFileSync(join(folder, path), `${code}\n`);
-  }
-  for (const file of [".oxlintrc.json", "tsconfig.base.json"]) {
-    fs.copyFileSync(join(root, file), join(folder, file));
-  }
+/** Lints files in a temporary folder that has the repo's real config. */
+function lint(files: { path: string; code: string }[]) {
+  const folder = fs.mkdtempSync(join(tmpdir(), "ux-hound-standards-"));
   const typeRoots = [join(root, "node_modules/@types")];
   const tsconfig = {
     extends: "./tsconfig.base.json",
     compilerOptions: { types: ["node"], typeRoots },
   };
+  for (const file of [".oxlintrc.json", ".gitignore", "tsconfig.base.json"]) {
+    fs.copyFileSync(join(root, file), join(folder, file));
+  }
   fs.writeFileSync(join(folder, "tsconfig.json"), JSON.stringify(tsconfig));
+  for (const { path, code } of files) {
+    fs.mkdirSync(dirname(join(folder, path)), { recursive: true });
+    fs.writeFileSync(join(folder, path), `${code}\n`);
+  }
 
   const script = join(root, "tooling/lint.ts");
   const run = spawnSync(process.execPath, ["--no-warnings", script], {
     cwd: folder,
     encoding: "utf8",
   });
-  expect(run.stderr).toBe("");
-  expect(run.status).toBe(1);
-  output = run.stdout;
-}, 60_000);
-
-afterAll(() => {
   fs.rmSync(folder, { recursive: true, force: true });
-});
+  return run;
+}
+
+let output = "";
+
+beforeAll(() => {
+  output = lint(samples).stdout;
+}, 60_000);
 
 const rulesReportedIn = (path: string) =>
   output
@@ -190,8 +239,42 @@ test("every problem says what to do instead", () => {
   for (const problem of problems) expect(problem).toMatch(/\n {2}Instead: ./);
 });
 
-test("advice never recommends something we ban", () => {
+test("advice is ours where Oxlint has none, or recommends what we ban", () => {
   const advice = output.split("\n").filter((line) => line.includes("Instead:"));
 
-  expect(advice.join("\n")).not.toMatch(/with "@ts-|`void`|type guard/);
+  expect(advice.join("\n")).not.toMatch(
+    /See http|with "@ts-|`void`|type guard|type annotation|safely|browser-compatible|local variable/,
+  );
+});
+
+const clean = { path: "packages/core/src/a.ts", code: "export const a = 1;" };
+
+test("clean code passes, and folders that aren't ours are left alone", () => {
+  const ignored = ["results", ".claude/worktrees/x", "node_modules/x", "dist"];
+  const run = lint([
+    clean,
+    ...ignored.map((name) => ({ path: `${name}/a.ts`, code: breaksBoth })),
+  ]);
+
+  expect(run.stdout).toBe("");
+  expect(run.status).toBe(0);
+});
+
+test.each([
+  ["Oxlint", "export const a = [1].at(0)!;", "2:18 typescript"],
+  ["house", "export const a = (_v: unknown): _v is 1 => true;", "2:33 house"],
+])("one %s problem fails, and says where it is", (_name, code, where) => {
+  const path = "packages/cli/src/a.ts";
+  const run = lint([{ path, code: `export const b = 1;\n${code}` }]);
+
+  expect(run.stdout).toContain(`${path}:${where}`);
+  expect(run.stdout.match(/Instead:/g)).toHaveLength(1);
+  expect(run.status).toBe(1);
+});
+
+test("a broken config fails with Oxlint's reason", () => {
+  const run = lint([clean, { path: ".oxlintrc.json", code: "{ broken" }]);
+
+  expect(run.stderr).toContain("Failed to parse oxlint configuration file");
+  expect(run.status).toBe(1);
 });

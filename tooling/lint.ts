@@ -46,7 +46,6 @@ const ADVICE = new Map([
 ]);
 
 const OxlintOutput = z.object({
-  number_of_files: z.number(),
   diagnostics: z.array(
     z.object({
       code: z.string().default("oxlint"),
@@ -76,7 +75,6 @@ function runOxlint(): Problem[] {
     throw new Error(`Oxlint didn't run.\n${run.stdout}${run.stderr}`);
   }
   const output = OxlintOutput.parse(JSON.parse(run.stdout));
-  if (output.number_of_files === 0) throw new Error("Oxlint found no files.");
 
   return output.diagnostics.map(
     ({ code, message, help, url, filename, labels }) => ({

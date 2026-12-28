@@ -12,6 +12,12 @@ test("pnpm check runs every check and stops at the first failure", () => {
   );
 });
 
+test("pnpm lint runs Oxlint and the house rules", () => {
+  expect(readFromRoot("package.json")).toContain(
+    '"lint": "node tooling/lint.ts"',
+  );
+});
+
 test("pnpm typecheck also checks each package with its own settings", () => {
   expect(readFromRoot("package.json")).toContain(
     '"typecheck": "tsc && pnpm --recursive exec tsc"',
