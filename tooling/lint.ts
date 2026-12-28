@@ -9,7 +9,8 @@ import type { Problem } from "./house-rules/house-rules.ts";
 const OxlintOutput = z.object({
   diagnostics: z.array(
     z.object({
-      code: z.string().default("oxlint"),
+      // Only syntax errors have no code.
+      code: z.string().default("syntax"),
       message: z.string(),
       help: z.string().optional(),
       url: z.string().optional(),
@@ -29,7 +30,13 @@ function runOxlint(): Problem[] {
   const oxlint = join(import.meta.dirname, "../node_modules/oxlint/bin/oxlint");
   const run = spawnSync(
     process.execPath,
-    [oxlint, "--disable-nested-config", "--format", "json"],
+    [
+      oxlint,
+      "--disable-nested-config",
+      "--no-ignore=vcs,cli",
+      "--format",
+      "json",
+    ],
     {
       encoding: "utf8",
       maxBuffer: Infinity,

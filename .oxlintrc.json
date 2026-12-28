@@ -3,8 +3,16 @@
   "plugins": ["typescript", "unicorn", "oxc", "import"],
   "options": { "typeAware": true, "respectEslintDisableDirectives": false },
   "categories": { "correctness": "error", "suspicious": "error" },
-  // Agents' worktrees and guards. Git ignores results/, so Oxlint does too.
-  "ignorePatterns": [".claude/", "/results/"],
+  // The only list of what lint skips. lint.ts turns ignore files off, so they
+  // can't hide code. Keep it the same as the one in check-files.ts.
+  "ignorePatterns": [
+    ".git/",
+    ".claude/",
+    "node_modules/",
+    "dist/",
+    "coverage/",
+    "/results/"
+  ],
   "rules": {
     "typescript/consistent-type-assertions": [
       "error",
@@ -30,7 +38,7 @@
       "error",
       { "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true }
     ],
-    "typescript/no-floating-promises": "error",
+    "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
     "typescript/switch-exhaustiveness-check": "error",
     "import/no-default-export": "error",
     // Applies outside packages. Each package below repeats it, because the last

@@ -61,6 +61,7 @@ const banned = {
   "import(no-default-export)": ["export default 1;"],
   "typescript(no-floating-promises)": [
     "Promise.resolve(1);",
+    "void Promise.resolve(1);",
     "(async () => {})();",
   ],
   "typescript(switch-exhaustiveness-check)": [
@@ -80,6 +81,24 @@ const banned = {
   "typescript(consistent-type-imports)": [
     'export type A = import("@ux-hound/cli").A;',
     'export type A = import("../../cli/src/a.ts").A;',
+  ],
+  "house(no-definite-assignment)": [
+    "export class A { a!: string; }",
+    "let a!: string; export const b = a;",
+  ],
+  "eslint(no-underscore-dangle)": ["export const _a = 1;"],
+  "eslint(no-unmodified-loop-condition)": [
+    "export function a(b: boolean) { while (b) { console.log(1); } }",
+  ],
+  "typescript(no-this-alias)": [
+    "export function a(this: unknown) { const b = this; return () => b; }",
+  ],
+  "unicorn(no-thenable)": ["export const a = { then: 1 };"],
+  "eslint(no-unsafe-optional-chaining)": [
+    "export const a = (b?: { c: () => void }) => (b?.c)();",
+  ],
+  "eslint(no-unsafe-finally)": [
+    "export function a() { try { return 1; } finally { return 2; } }",
   ],
   "house(syntax)": ["export const = 1;"],
 };
@@ -103,6 +122,7 @@ const sideEffects = {
     "export const a = Date();",
     "const D = Date; export const a = new D();",
     "export const a = { Date };",
+    "export const a = (...v: [] | [number]) => new Date(...v);",
     'const k = "now"; export const a = Date[k]();',
     "const M = Math; export const a = M.random();",
     "export const a = Date().length;",
@@ -121,6 +141,9 @@ const allowed = [
   "export const a = [1.5].map(Math.floor);",
   "export type A = { Date: Date }; export const a: A = { Date: new Date(0) };",
   "export function a(_v: unknown): asserts _v {}",
+  "export type A = typeof Date;",
+  "export interface A extends Date { a: 1 }",
+  "export interface A { Math(): void }",
   "// Lint is strict here.\nexport const a = 1;",
 ];
 
@@ -269,7 +292,7 @@ test("advice is ours where Oxlint has none, or recommends what we ban", () => {
   const advice = output.split("\n").filter((line) => line.includes("Instead:"));
 
   expect(advice.join("\n")).not.toMatch(
-    /the way http|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
+    /Write it the way|allow|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
   );
 });
 
@@ -336,6 +359,22 @@ test("a config inside a package can't loosen the rules", () => {
 
   expect(run.stdout).toContain("import(no-default-export)");
   expect(run.status).toBe(1);
+});
+
+test("no ignore file or file name can hide code from Oxlint", () => {
+  const code = "export default 1;";
+  const run = lint([
+    clean,
+    { path: ".eslintignore", code: "listed.ts" },
+    { path: "listed.ts", code },
+    { path: "packages/cli/.gitignore", code: "nested.ts" },
+    { path: "packages/cli/nested.ts", code },
+    { path: "packages/cli/src/a.min.js", code },
+  ]);
+
+  expect(run.stdout).toMatch(/^listed.ts:1:8 import/m);
+  expect(run.stdout).toMatch(/^packages\/cli\/nested.ts:1:8 import/m);
+  expect(run.stdout).toMatch(/^packages\/cli\/src\/a.min.js:1:1 house/m);
 });
 
 test("a broken config fails with Oxlint's reason", () => {

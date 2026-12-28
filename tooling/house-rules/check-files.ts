@@ -23,10 +23,21 @@ function findCode(folder: string, ignored: Set<string>): string[] {
   });
 }
 
+const minifiedFile = (path: string): Problem => ({
+  path,
+  line: 1,
+  column: 1,
+  rule: "house(no-minified-files)",
+  message: "Lint can't check a minified file.",
+  advice: "Commit the source instead, or install it as a dependency.",
+});
+
 /** Checks every code file in the folder against the house rules. */
 export function checkFiles(folder: string): Problem[] {
+  // Oxlint always skips minified files, so they aren't allowed here at all.
   return findCode(folder, new Set([...IGNORED, "results"])).flatMap((file) => {
     const path = relative(folder, file).split(sep).join("/");
+    if (/\.min\.[cm]?js$/.test(path)) return [minifiedFile(path)];
     return checkHouseRules(path, readFileSync(file, "utf8"));
   });
 }

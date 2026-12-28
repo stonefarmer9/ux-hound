@@ -112,10 +112,10 @@ tooling/standards.test.ts
 |---|---|
 | `value as Type`, `<Type>value` | `consistent-type-assertions` with `never`. It still allows `as const` |
 | `any`, written or leaking in | `no-explicit-any`, and every `no-unsafe-*` rule |
-| Non-null `!` | `no-non-null-assertion` |
+| Non-null `!` | `no-non-null-assertion`, and a **house rule** for `a!: string` |
 | `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` | `ban-ts-comment`, with every one banned even with a description |
 | Default exports | `import/no-default-export`. Tool config files are exempt |
-| A promise nobody waits for | `no-floating-promises` |
+| A promise nobody waits for | `no-floating-promises`, with `void` not accepted as waiting |
 | `value is Type`, `asserts value is Type` | **House rule** |
 | Switching a rule off in a comment | **House rule.** It rejects any `oxlint-disable` or `eslint-disable` comment |
 | Unhandled cases in a `switch` | `switch-exhaustiveness-check` |

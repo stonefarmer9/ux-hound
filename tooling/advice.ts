@@ -13,6 +13,7 @@ const TYPESCRIPT = {
   "consistent-type-assertions": NO_CASTS,
   "no-explicit-any": NO_ANY,
   "no-non-null-assertion": "Check for the missing value, and handle it.",
+  "no-this-alias": "Use an arrow function, which keeps the same this.",
   "no-unsafe-declaration-merging":
     "Give the class and the interface different names.",
 
@@ -69,6 +70,18 @@ export const ADVICE = new Map([
     `typescript(${rule})`,
     advice,
   ]),
+  ["syntax", "Fix the syntax, or no rule can read this file."],
+  ["unicorn(no-thenable)", "Rename it. Await calls anything named then."],
+  ["eslint(no-underscore-dangle)", "Rename it without the underscore."],
+  [
+    "eslint(no-unmodified-loop-condition)",
+    "Change the value inside the loop, or use an if.",
+  ],
+  [
+    "eslint(no-unsafe-optional-chaining)",
+    "Handle the missing value before you use the result.",
+  ],
+  ["eslint(no-unsafe-finally)", "Move this out of finally. It hides errors."],
   ["import(no-nodejs-modules)", NO_SIDE_EFFECTS],
   ["eslint(no-restricted-globals)", NO_SIDE_EFFECTS],
 ]);

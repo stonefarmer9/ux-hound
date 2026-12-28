@@ -33,6 +33,18 @@ function findTypeGuards({ program }: ParseResult): number[] {
   return found;
 }
 
+// `a!: string` promises a value the compiler never sees being set.
+function findDefiniteAssignments({ program }: ParseResult): number[] {
+  const found: number[] = [];
+  const check = (node: { definite?: boolean; start: number }) => {
+    if (node.definite) found.push(node.start);
+  };
+  new Visitor({ PropertyDefinition: check, VariableDeclarator: check }).visit(
+    program,
+  );
+  return found;
+}
+
 function findDisableComments({ comments }: ParseResult): number[] {
   return comments
     .filter(({ value }) => /\b(?:oxlint|eslint)-disable/.test(value))
@@ -48,8 +60,9 @@ function findUnpredictableValues({ program }: ParseResult): number[] {
   };
   const found: number[] = [];
   new Visitor({
-    NewExpression({ callee, arguments: values }) {
-      if (values.length > 0) allow(callee);
+    NewExpression({ callee, arguments: [first] }) {
+      // `new Date(...values)` reads the time when values is empty.
+      if (first && first.type !== "SpreadElement") allow(callee);
     },
     // Oxlint bans Date.now and Math.random. The other members are predictable.
     MemberExpression({ object, property, computed }) {
@@ -66,8 +79,17 @@ function findUnpredictableValues({ program }: ParseResult): number[] {
     TSPropertySignature({ key, computed }) {
       if (!computed) allow(key);
     },
+    TSMethodSignature({ key, computed }) {
+      if (!computed) allow(key);
+    },
     TSTypeReference({ typeName }) {
       allow(typeName);
+    },
+    TSTypeQuery({ exprName }) {
+      allow(exprName);
+    },
+    TSInterfaceHeritage({ expression }) {
+      allow(expression);
     },
     Identifier({ name, start }) {
       const isUnpredictable = name === "Date" || name === "Math";
@@ -94,6 +116,13 @@ const HOUSE_RULES: HouseRule[] = [
     advice: "Parse the value with Zod, or narrow it where you use it.",
     onlyInPurePackages: false,
     find: findTypeGuards,
+  },
+  {
+    name: "no-definite-assignment",
+    message: "The ! here tells the compiler to trust us.",
+    advice: "Give it a value where you declare it, or in the constructor.",
+    onlyInPurePackages: false,
+    find: findDefiniteAssignments,
   },
   {
     name: "no-disable-comments",
