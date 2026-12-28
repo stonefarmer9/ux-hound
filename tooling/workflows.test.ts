@@ -38,6 +38,8 @@ test("runs these commands, and nothing can excuse a failure", () => {
     "- run: pnpm check",
     "- run: pnpm install --frozen-lockfile",
     "run: node tooling/linked-issue.ts",
+    "- run: pnpm install --frozen-lockfile",
+    "run: node tooling/scope/check-scope.ts",
     "run: |",
   ]);
   expect(linesWith("gh api")).toEqual([
@@ -51,10 +53,11 @@ test("runs these commands, and nothing can excuse a failure", () => {
   ]);
   expect(linesWith("if:")).toEqual([
     "- if: github.event_name == 'pull_request'",
+    "- if: github.event_name == 'pull_request'",
     "if: ${{ always() }}",
   ]);
   expect(linesWith("continue-on-error")).toEqual([]);
-  expect(linesWith("persist-credentials: false")).toHaveLength(2);
+  expect(linesWith("persist-credentials: false")).toHaveLength(3);
 });
 
 // GitHub pastes ${{ }} in before anything runs, so in a command, text a stranger
@@ -67,6 +70,11 @@ test("only uses these expressions, none of them in a command", () => {
     "PR_DESCRIPTION: ${{ github.event.pull_request.body }}",
     "PR_AUTHOR: ${{ github.event.pull_request.user.login }}",
     "PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}",
+    "GH_TOKEN: ${{ github.token }}",
+    "PR_NUMBER: ${{ github.event.pull_request.number }}",
+    "PR_DESCRIPTION: ${{ github.event.pull_request.body }}",
+    "PR_AUTHOR: ${{ github.event.pull_request.user.login }}",
+    "PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}",
     "if: ${{ always() }}",
     "GH_TOKEN: ${{ github.token }}",
   ]);
@@ -76,7 +84,7 @@ test("runs on every system and Node version we support, whenever it should", () 
   expect(check.join("\n")).toContain(`
 on:
   pull_request:
-    # "edited" and the label events run the linked issue check again.
+    # "edited" and the label events run the linked issue and scope checks again.
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   push:
     branches: [main]
@@ -103,6 +111,14 @@ test("updates are weekly, with Oxlint and TypeScript together", () => {
       lint-and-types:
         patterns: [oxlint, oxlint-tsgolint, typescript]
 `);
+});
+
+test("the scope job can read the issue and the pull request", () => {
+  const job = check.slice(check.indexOf("  scope:")).join("\n");
+
+  expect(job).toMatch(
+    /^ {4}permissions:\n {6}contents: read\n {6}issues: read\n {6}pull-requests: read\n {4}steps:/m,
+  );
 });
 
 test("the check job waits for every other job", () => {

@@ -6,7 +6,7 @@ The product is called UX Hound. The command and package are `ux-hound`.
 
 ## Current stage
 
-Foundations: `/implement-plan foundations`. The decisions are made, but the tooling that enforces them isn't finished. Until all four of its issues are merged, don't start any other code. Update this section when that changes.
+First sniff: `/implement-plan first-sniff`. Foundations is finished, so the tools now enforce our standards. Update this section when that changes.
 
 ## How work happens
 
