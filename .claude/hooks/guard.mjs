@@ -54,7 +54,8 @@ function checkGit(command, cwd) {
   const has = (pattern) => words.some((word) => pattern.test(word));
 
 const readsHooksPath = action === 'config' && /^\s+--get\s+core\.hookspath\s*$/i.test(rest);
-if (/hookspath/i.test(options) || (/hookspath/i.test(rest) && !readsHooksPath)) deny('Git hooks must stay on.');  if (action === 'commit' && has(/^(--no-verify|-[a-z]*n[a-z]*)$/)) {
+if (/hookspath/i.test(options) || (/hookspath/i.test(rest) && !readsHooksPath)) deny('Git hooks must stay on.'); 
+if (action === 'commit' && has(/^(--no-verify|-[a-z]*n[a-z]*)$/)) {
     deny('Checks must not be skipped. Fix what they report.');
   }
   if (WRITES_HISTORY.includes(action) && onMain(folder)) {
