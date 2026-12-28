@@ -39,9 +39,9 @@ function findDisableComments({ comments }: ParseResult): number[] {
     .map(({ start }) => start);
 }
 
-// Lists where Date is safe and reports the rest, so giving it another name
-// (`const D = Date`) can't hide a call.
-function findCurrentTime({ program }: ParseResult): number[] {
+// Lists where Date and Math are safe and reports the rest, so giving them
+// another name (`const D = Date`) can't hide a call.
+function findUnpredictableValues({ program }: ParseResult): number[] {
   const safe = new Set<number>();
   const allow = (node: Node) => {
     if (node.type === "Identifier") safe.add(node.start);
@@ -51,7 +51,7 @@ function findCurrentTime({ program }: ParseResult): number[] {
     NewExpression({ callee, arguments: values }) {
       if (values.length > 0) allow(callee);
     },
-    // Oxlint bans Date.now, and the rest, such as Date.UTC, are predictable.
+    // Oxlint bans Date.now and Math.random. The other members are predictable.
     MemberExpression({ object, property, computed }) {
       allow(object);
       if (!computed) allow(property);
@@ -69,7 +69,8 @@ function findCurrentTime({ program }: ParseResult): number[] {
       allow(typeName);
     },
     Identifier({ name, start }) {
-      if (name === "Date" && !safe.has(start)) found.push(start);
+      const isUnpredictable = name === "Date" || name === "Math";
+      if (isUnpredictable && !safe.has(start)) found.push(start);
     },
   }).visit(program);
   return found;
@@ -101,11 +102,13 @@ const HOUSE_RULES: HouseRule[] = [
     find: findDisableComments,
   },
   {
-    name: "no-current-time",
-    message: "Used this way, Date can read the current time.",
-    advice: "Take the time as an argument, and only use new Date(value).",
+    name: "no-unpredictable-values",
+    message:
+      "Used this way, Date or Math can give a different value each time.",
+    advice:
+      "Take the time or random value as an argument. new Date(value) is fine.",
     onlyInPurePackages: true,
-    find: findCurrentTime,
+    find: findUnpredictableValues,
   },
   {
     name: "no-dynamic-import",

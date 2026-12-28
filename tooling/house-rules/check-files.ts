@@ -2,17 +2,22 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { checkHouseRules, type Problem } from "./house-rules.ts";
 
-// The folders Git ignores. Only the top results folder is one of them.
-const IGNORED = new Set(["node_modules", "dist", "coverage"]);
+// The same folders Oxlint leaves out, so nothing is only half checked. Of the
+// results folders, that is only the top one.
+const IGNORED = new Set([
+  ".git",
+  ".claude",
+  "node_modules",
+  "dist",
+  "coverage",
+]);
 const CODE = /\.[cm]?[jt]sx?$/;
 
 function findCode(folder: string, ignored: Set<string>): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
-    // Folders starting with a dot hold guards and agents' worktrees.
     if (entry.isDirectory()) {
-      const skip = entry.name.startsWith(".") || ignored.has(entry.name);
-      return skip ? [] : findCode(path, IGNORED);
+      return ignored.has(entry.name) ? [] : findCode(path, IGNORED);
     }
     return CODE.test(entry.name) ? [path] : [];
   });

@@ -10,6 +10,8 @@
       "error",
       { "assertionStyle": "never" }
     ],
+    // import("x").A in a type gets past no-restricted-imports.
+    "typescript/consistent-type-imports": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "error",

@@ -59,6 +59,10 @@ const banned = {
     `/* oxlint-disable */ ${unknown}export const a = v as string;`,
     "export const a = 1; // eslint-disable-line no-console",
   ],
+  "typescript(consistent-type-imports)": [
+    'export type A = import("@ux-hound/cli").A;',
+    'export type A = import("../../cli/src/a.ts").A;',
+  ],
   "house(syntax)": ["export const = 1;"],
 };
 
@@ -76,11 +80,12 @@ const sideEffects = {
     'export { readFileSync } from "fs";',
     'export { join } from "node:path";',
   ],
-  "house(no-current-time)": [
+  "house(no-unpredictable-values)": [
     "export const a = new Date();",
     "export const a = Date();",
     "const D = Date; export const a = new D();",
     "export const a = { Date };",
+    "const M = Math; export const a = M.random();",
     "export const a = Date().length;",
   ],
   "house(no-dynamic-import)": [
@@ -94,6 +99,7 @@ const allowed = [
   "export const a = (time: number): Date => new Date(time);",
   "export const a = (v: unknown) => v instanceof Date;",
   "export const a = Date.UTC(2026, 0);",
+  "export const a = [1.5].map(Math.floor);",
   "export type A = { Date: Date }; export const a: A = { Date: new Date(0) };",
   "export function a(_v: unknown): asserts _v {}",
   "// Lint is strict here.\nexport const a = 1;",
@@ -105,6 +111,7 @@ const everywhere = [
   "a.ts",
   "tooling/deep/a.ts",
   "packages/report/src/results/a.ts",
+  "packages/core/src/.hidden/a.ts",
   ...["test.ts", "tsx", "jsx", "js", "mts", "cts", "mjs"].map(
     (extension) => `packages/cli/src/a.${extension}`,
   ),
@@ -135,7 +142,7 @@ const samples: Sample[] = [
   ...["import(no-default-export)", "house(no-disable-comments)"].flatMap(
     (rule) => everywhere.map((path) => ({ path, code: breaksBoth, rule })),
   ),
-  ...["eslint(no-restricted-properties)", "house(no-current-time)"].map(
+  ...["eslint(no-restricted-properties)", "house(no-unpredictable-values)"].map(
     (rule) => ({
       path: "packages/core/src/a.tsx",
       code: "export const a = [Date.now(), new Date()];",
@@ -243,7 +250,7 @@ test("advice is ours where Oxlint has none, or recommends what we ban", () => {
   const advice = output.split("\n").filter((line) => line.includes("Instead:"));
 
   expect(advice.join("\n")).not.toMatch(
-    /See http|with "@ts-|`void`|type guard|type annotation|safely|browser-compatible|local variable/,
+    /See http|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
   );
 });
 
@@ -269,6 +276,16 @@ test.each([
 
   expect(run.stdout).toContain(`${path}:${where}`);
   expect(run.stdout.match(/Instead:/g)).toHaveLength(1);
+  expect(run.status).toBe(1);
+});
+
+test("a config inside a package can't loosen the rules", () => {
+  const run = lint([
+    { path: "packages/cli/.oxlintrc.json", code: "{}" },
+    { path: "packages/cli/src/a.ts", code: "export default 1;" },
+  ]);
+
+  expect(run.stdout).toContain("import(no-default-export)");
   expect(run.status).toBe(1);
 });
 

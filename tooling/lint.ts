@@ -8,6 +8,8 @@ import type { Problem } from "./house-rules/house-rules.ts";
 const NO_ANY =
   "Start with `unknown` where the value enters, then parse it with Zod.";
 const NO_CASTS = "Don't cast. Parse outside data with Zod, or fix the type.";
+const NO_SIDE_EFFECTS =
+  "Take the result as an argument. Decision 0003 says which package may do this.";
 
 // Oxlint gives no advice for these, or advice that breaks our own standards.
 const ADVICE = new Map([
@@ -35,14 +37,8 @@ const ADVICE = new Map([
     "typescript(switch-exhaustiveness-check)",
     "Add a case for each value it lists.",
   ],
-  [
-    "import(no-nodejs-modules)",
-    "Do this in collector, tracer or cli, and pass the result in.",
-  ],
-  [
-    "eslint(no-restricted-globals)",
-    "Do this in collector, tracer or cli, and pass the result in.",
-  ],
+  ["import(no-nodejs-modules)", NO_SIDE_EFFECTS],
+  ["eslint(no-restricted-globals)", NO_SIDE_EFFECTS],
 ]);
 
 const OxlintOutput = z.object({
@@ -66,10 +62,14 @@ const OxlintOutput = z.object({
 
 function runOxlint(): Problem[] {
   const oxlint = join(import.meta.dirname, "../node_modules/oxlint/bin/oxlint");
-  const run = spawnSync(process.execPath, [oxlint, "--format", "json"], {
-    encoding: "utf8",
-    maxBuffer: Infinity,
-  });
+  const run = spawnSync(
+    process.execPath,
+    [oxlint, "--disable-nested-config", "--format", "json"],
+    {
+      encoding: "utf8",
+      maxBuffer: Infinity,
+    },
+  );
   // When Oxlint can't start, it explains why in plain text instead of JSON.
   if (!run.stdout.startsWith("{")) {
     throw new Error(`Oxlint didn't run.\n${run.stdout}${run.stderr}`);
