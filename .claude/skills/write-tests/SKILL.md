@@ -21,9 +21,9 @@ Don't test the compiler, Zod, Playwright or React.
 
 ```ts
 test('reports an edge that is slightly out of line', () => {
-  const recording = buildRecording({ elements: [box({ left: 100 }), box({ left: 105 })] });
+  const recording = buildRecording({ leftEdgesPx: [100, 100, 100, 105] });
 
-  const findings = nearMissAlignment.check(recording, nearMissAlignment.defaults);
+  const findings = columnAlignment().check(recording);
 
   expect(findings).toHaveLength(1);
 });

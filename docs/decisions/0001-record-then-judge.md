@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 28 December 2026
+**Changed by:** 0005, which also lets the collector press the "next" button of a carousel
 
 ## Context
 

@@ -46,10 +46,10 @@ All users read the same findings. Only the presentation differs.
 
 ### v1
 
-- Web apps in a Chromium browser, by URL
+- Web apps by URL, in the user's default browser or the closest engine to it (decision 0006)
 - Optional source tracing for React and TypeScript projects
 - CLI, JSON findings and a static HTML report
-- The 10 rules in section 7
+- The 13 UX rules in section 7, plus speed and accessibility checks
 - Opt-in LLM text review
 - Configurable metrics
 - Demo app and published accuracy results
@@ -120,7 +120,15 @@ These are separate and never merged into one number in the report.
 - **Severity:** how much the issue hurts the user. `low`, `medium`, `high`, `critical`.
 - **Confidence:** how sure the tool is that the issue is real. 0 to 1.
 
-Rules set confidence from how directly they measured the problem. LLM findings are capped at 0.7, because the model's judgement can vary between runs. Findings below 0.5 go in a collapsed "Worth checking" section and do not affect scores.
+Rules set confidence from how directly they measured the problem. LLM findings are capped at 0.7, because the model's judgement can vary between runs.
+
+**Accuracy comes first.** Check everything, but only claim what we can prove. A check prone to false alarms gets more accurate, not dropped.
+
+- 0.8 and above: reported, and counts towards scores
+- 0.5 to 0.8: "worth a look". Kept apart, and never affects scores
+- Below 0.5: dropped
+
+LLM findings never reach 0.8, so they always have their own marked section.
 
 ## 7. v1 rules
 
@@ -128,10 +136,13 @@ Thresholds are starting points, tuned on our own fixtures and never on the demo 
 
 | ID | Checks | Initial threshold | Cause |
 |---|---|---|---|
-| `layout/near-miss-alignment` | Sibling edges that nearly line up | 1 to 6px off a shared edge | 4 |
+| `layout/column-alignment` | Left, centre and right edges that nearly line up | 1 to 6px off a line shared by three | 4 |
+| `layout/row-alignment` | Things side by side that don't sit level | 1 to 6px off a line shared by three | 4 |
+| `layout/icon-alignment` | Icons whose drawing is off centre, whatever their box says | 1px and 5% of the icon | 4 |
 | `layout/spacing-consistency` | Gaps between repeated siblings | Differ by more than 4px | 4 |
 | `layout/group-proximity` | Gaps inside a group against gaps between groups | Inner gap at least as large as outer gap | 5 |
 | `layout/crowding` | Share of viewport filled, and gaps between interactive elements | Tune on fixtures | 3 |
+| `layout/blocked-content` | Banners, pop-ups and chat widgets covering things people can use | Covers any interactive element | 1 |
 | `choice/competing-actions` | Primary-styled actions in one viewport | More than 1 | 1, 2 |
 | `motion/smoothness` | Dropped frames and layout shift while scrolling | Tune per device profile | 9 |
 | `motion/load` | Amount of movement, sideways entrances, scroll hijacking | Tune on fixtures | 9 |
@@ -139,11 +150,17 @@ Thresholds are starting points, tuned on our own fixtures and never on the demo 
 | `feedback/missing-state` | Visible response after an action, including failed requests | No change within 1 second | 7 |
 | `text/readability` | Reading level and sentence length | Configurable target level | 6 |
 
-Accessibility checks come from axe-core and general performance data from the browser. They feed their own metrics and do not count towards these 10 rules.
+Speed and accessibility have their own checks and metrics, and do not count towards these 13 rules. The aim is that nobody has to run Lighthouse separately for them:
+
+- **Speed:** first paint, main content paint, blocked time, layout shift, and slow requests and images, each traced to what caused it. We don't report Time to Interactive, because Lighthouse has retired it. Blocked time covers the same worry.
+- **Carousels:** how long each slide takes to appear, and what held it up.
+- **Accessibility:** axe-core.
 
 ### 7.1 Layout
 
 Large offsets are usually deliberate, so alignment looks for near misses. The rules compare rendered bounding boxes, not CSS values. Overlapping, hidden and absolutely positioned decorative elements are excluded.
+
+A cookie banner that covers something people need is a finding, because they must deal with it before doing what they came for. The fix is a banner that leaves the page usable, never removing a choice the law requires. UX Hound never accepts or rejects one.
 
 ### 7.2 Motion
 
@@ -156,7 +173,7 @@ A perfectly smooth animation can still be exhausting, so a good smoothness resul
 
 ### 7.3 Devices
 
-v1 uses three profiles: desktop, mid-range phone and low-end phone. Each combines a viewport with CPU throttling. Every device result must be labelled **simulated**, because throttled Chromium is not a real phone and says nothing about Safari on iOS.
+By default UX Hound uses the screen it is running on, at the machine's own speed. Users can also choose from three profiles: desktop, mid-range phone and low-end phone. Each combines a viewport with CPU throttling. Every profile result must be labelled **simulated**, because throttled Chromium is not a real phone and says nothing about Safari on iOS.
 
 ### 7.4 Text
 
@@ -204,7 +221,7 @@ export default defineConfig({
     taskEffort: { weight: 15 },
   },
   rules: {
-    'layout/near-miss-alignment': { min: 1, max: 6 },
+    'layout/column-alignment': { minOffPx: 1, maxOffPx: 6 },
     'choice/competing-actions': { maxPrimary: 1 },
     'motion/load': 'off',
   },
@@ -313,18 +330,21 @@ UI ───┘      │                       └──> CI output (v2)
 - "Engine" means the collector, rules, tracer and scorer together. It is not a package of its own.
 - The engine knows nothing about the CLI, UI or report.
 - Rules are plain functions over captured data. They never drive the browser, so they can be unit tested without one.
+- Finding problems is success, so the command only fails if it couldn't do its job. If one rule breaks, the others still run and the output says which one didn't.
 - Interactions such as clicking and scrolling belong to the collector.
 - Users choose their own LLM. Providers sit behind a small interface, and nothing outside it knows which one is in use. Claude comes first because it is what we test with, not because it is the default.
 
 ### Rule interface
 
 ```ts
-type Rule<Options> = {
+type Rule = {
   id: string;
-  metric: MetricId;
-  defaults: Options;
-  check(recording: Recording, options: Options): FindingDraft[];
+  name: string;
+  check: (recording: Recording) => Finding[];
 };
+
+// Options are given when the rule is made, so every rule has the same type.
+const rule = columnAlignment({ minOffPx: 1, maxOffPx: 6 });
 ```
 
 ### Packages
@@ -362,14 +382,14 @@ One HTML file that opens without a server. In order:
 2. The top five issues to fix
 3. All findings, filterable by metric, severity, confidence and page
 4. For each finding: annotated screenshot, evidence, cause, fix
-5. "Worth checking" low-confidence findings
+5. "Worth a look" findings, which we are less sure of
 6. What was not measured, and why
 
 The report must pass the tool's own checks.
 
 ## 14. Measuring accuracy
 
-The demo app (`hollowmere-store`, a React shop with 208 products) is a separate project, so agents building the tool don't see the answers. It contains 10 planted issues, one per v1 rule. They are listed in an answer key kept outside both projects, which neither the tool nor the agents may read, along with clean pages that should produce no findings. A benchmark command, run by hand, scores the tool against it. Results stay in the ignored `results/` folder until launch, when we publish:
+The demo app (`hollowmere-store`, a React shop with 208 products) is a separate project, so agents building the tool don't see the answers. It contains 10 planted issues, covering 10 of the 13 v1 rules. They are listed in an answer key kept outside both projects, which neither the tool nor the agents may read, along with clean pages that should produce no findings. A benchmark command, run by hand, scores the tool against it. Results stay in the ignored `results/` folder until launch, when we publish:
 
 - **Found:** share of planted issues detected
 - **Correct:** share of reported issues that are real
@@ -380,7 +400,7 @@ A second, hidden set of planted issues is needed before release, to catch rules 
 | Measure | v1 target |
 |---|---|
 | Found | 80% |
-| Correct | 90% |
+| Correct | 95% |
 | Traced to the right file | 70% |
 
 "Correct" has the highest target because false positives cost trust fastest. Results on a demo app will flatter the tool, so also test at least three unrelated open source apps by hand before release and publish what went wrong.
@@ -397,7 +417,7 @@ See [the build plan](plan.md).
 | Tracing is unreliable | Prove it first; say "Cause not found" instead of guessing |
 | Scores look more scientific than they are | Show evidence, document the method, state the limits |
 | Timing results vary between machines | Repeat runs, use the median, warn against comparing machines |
-| Scope grows and nothing ships | v1 stays at 10 rules; new ideas go to v2 |
+| Scope grows and nothing ships | v1 stays at 13 UX rules; new ideas go to v2 |
 
 ## 17. Open questions
 

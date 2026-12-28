@@ -25,9 +25,10 @@ If the data isn't captured yet, stop. Extending the collector is a separate issu
    - a clean case that must not be
    - each exception listed above
    - values just either side of the threshold
+   - every page in `packages/rules/clean-pages/`, which must give no findings of 0.8 or above
 2. Write the rule as a plain function over captured data. No browser calls, network or shared state. The same input must give the same output.
 3. Put every threshold in the rule's defaults so config can change it. No unexplained numbers in the logic.
-4. Set confidence from how directly the problem was measured, and note the reasoning in a comment.
+4. Set confidence from how strong the proof is, and note the reasoning in a comment. Printing a finding takes 0.8, which needs either three things that agree or the page's own code stating the intent.
 5. Include the measured values as evidence, so a reader can check the finding.
 6. Write a fix that says what to change, not only what is wrong.
 7. Add the rule to the explicit list in `rules`.
@@ -35,7 +36,7 @@ If the data isn't captured yet, stop. Extending the collector is a separate issu
 
 ## Fixing a false positive
 
-Reproduce it as a failing test first. Prefer a precise exception to a looser threshold, because a looser threshold also hides real issues.
+Reproduce it as a failing test first, and add it to `clean-pages` so it can't come back. Prefer a precise exception to a looser threshold, because a looser threshold also hides real issues.
 
 ## Don't
 

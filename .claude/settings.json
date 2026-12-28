@@ -43,7 +43,8 @@
       "Edit(/.github/workflows/**)",
       "Edit(/.githooks/**)",
       "Edit(/docs/spec.md)",
-      "Edit(/docs/decisions/**)"
+      "Edit(/docs/decisions/**)",
+      "Edit(/docs/implementation-plans/**)"
     ],
     "deny": [
       "Read(~/Desktop/**)",

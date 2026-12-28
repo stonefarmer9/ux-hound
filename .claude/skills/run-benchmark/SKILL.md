@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Run the benchmark
 
-Measures the targets in section 14 of `docs/spec.md`: found 80%, correct 90%, traced 70%.
+Measures the targets in section 14 of `docs/spec.md`: found 80%, correct 95%, traced 70%.
 
 **The scorer reads the answer key. You don't.** Never look for it, and never infer its contents from the scorer's code or errors.
 

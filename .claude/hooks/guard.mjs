@@ -94,7 +94,7 @@ try {
       respond('ask', 'This command touches the test store. Check it cannot read the answers folder.');
     }
   } else {
-    const path = resolve(cwd, input.file_path ?? input.notebook_path ?? input.path ?? '.');
+    const path = resolve(cwd, input.file_path ?? input.notebook_path ?? input.path ?? '.').replaceAll('\\', '/');
     const target = `${path}/${input.pattern ?? ''}/${input.glob ?? ''}`;
     if (DESKTOP.test(path) || ANSWERS.test(path) || (STORE.test(target) && /answers|answer-key/i.test(target))) {
       deny('The answer key is off limits. See CLAUDE.md.');
