@@ -5,7 +5,7 @@ How UX Hound gets built, in order. [The spec](spec.md) says what it does and [th
 ## How we slice the work
 
 - Each step works from end to end, and leaves something you can run or show.
-- Each step is a GitHub milestone. Its issues are written when the step starts, not before, because each step teaches us something about the next.
+- Its issues and implementation plan are written when the step starts, not before, because each step teaches us something about the next.
 - A step is finished when its "Done when" list is true on `main`, not when its code is written.
 - Only code and docs are committed. Everything UX Hound produces goes in `results/`, which git ignores, until launch.
 - A new idea goes under "Later" unless the current step can't finish without it.
@@ -15,27 +15,31 @@ How UX Hound gets built, in order. [The spec](spec.md) says what it does and [th
 | Step | You can then... | Status |
 |---|---|---|
 | 1. Foundations | Trust the checks | Next |
-| 2. First sniff | Give it a URL and get one real finding | |
+| 2. First sniff | Give it a URL, and get a real finding and loading times | |
 | 3. Tracing spike | Know whether finding the source file works | |
 | 4. Layout and report | Open a report with annotated screenshots | |
-| 5. Benchmark | Measure how accurate it is | |
-| 6. Motion and feedback | Catch janky scrolling and silent failures | |
-| 7. Scores and config | See a friction score and set your own metrics | |
-| 8. Full tracing | Get the file, line and a suggested fix | |
-| 9. Text and LLM review | Judge the wording | |
-| 10. Launch | Run it with `npx`, and show it to everyone | |
+| 5. Speed and accessibility | Stop running Lighthouse separately for these | |
+| 6. Benchmark | Measure how accurate it is | |
+| 7. Motion and feedback | Catch janky scrolling and silent failures | |
+| 8. Scores and config | See a friction score and set your own metrics | |
+| 9. Full tracing | Get the file, line and a suggested fix | |
+| 10. Text and LLM review | Judge the wording | |
+| 11. Launch | Run it with `npx`, and show it to everyone | |
 
-UX Hound is announced, and goes in a portfolio, once all ten steps are done. From step 4 it can be shown as work in progress. The code is open source throughout.
+UX Hound is announced, and goes in a portfolio, once all eleven steps are done. From step 4 it can be shown as work in progress. The code is open source throughout.
 
 ## Step 1: Foundations
 
 **Goal:** the standards enforce themselves.
 
+**How:** [the implementation plan](implementation-plans/foundations.md).
+
 **Issues**
 
-1. Enforce our code standards locally
-2. Add CI and contributor docs
-3. Fail pull requests that go out of scope
+1. Set up the workspace
+2. Enforce our code standards locally
+3. Add CI and contributor docs
+4. Fail pull requests that go out of scope
 
 **Done when**
 
@@ -44,22 +48,34 @@ UX Hound is announced, and goes in a portfolio, once all ten steps are done. Fro
 
 ## Step 2: First sniff
 
-**Goal:** the thinnest version that works from end to end. One page, one rule, plain text output.
+**Goal:** the thinnest version that works from end to end. One page, recorded from the first moment, with one rule, loading times and plain text output.
 
-**Decide first:** the recording format. It is the most important design left, because every rule reads it. Design it for what steps 4 and 6 need, but only build what this step uses.
+**How:** [the implementation plan](implementation-plans/first-sniff.md) has the design, the order and the tests.
 
-**Likely issues**
+**Decided:** the recording format in [0005](decisions/0005-recording-format.md), and browsers in [0006](decisions/0006-browsers.md).
 
-1. Decide the recording format, as a decision
-2. Record one page: element positions, sizes, visibility and text
-3. Define the findings format
-4. Add the near miss alignment rule
-5. Connect them with a command that prints findings
+**Issues**
+
+1. Define recordings and findings in core
+2. Open a page in the user's browser
+3. Record what is on the page
+4. Record how the page loads
+5. Check alignment in columns
+6. Add the ux-hound command
+7. Check alignment in rows
+8. Check icons are lined up
+9. Report things that cover the page
+10. Step through carousels
+11. Support Firefox and Safari's engine
 
 **Done when**
 
 - `ux-hound <url>` prints a correct alignment finding, with its measurements, on a page we made
-- The same page gives the same findings ten times in a row
+- It prints first paint, main content paint, blocked time and the slowest requests
+- It works with Chrome, Edge, Opera and Brave as installed, and with the engines behind Firefox and Safari
+- The same page, browser and size give the same alignment findings ten times in a row
+- No clean page produces a finding, and at least 95 in 100 on approved real sites are real
+- Problems never stop the run. It carries on, saves everything, and says what it couldn't check
 - A page that won't load gives a clear message, not a stack trace
 
 ## Step 3: Tracing spike
@@ -77,9 +93,9 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 **Done when**
 
 - We know how many of 10 problems it traces to the right file, using a small app written for this and not the test store
-- A decision records what works, what doesn't, and what step 8 will build
+- A decision records what works, what doesn't, and what step 9 will build
 
-**Then decide:** if style problems trace reliably, add that part to step 4, so the feature that most sets UX Hound apart is in use early. If they don't, agree what step 8 can honestly promise before going further. Launch depends on it.
+**Then decide:** if style problems trace reliably, add that part to step 4, so the feature that most sets UX Hound apart is in use early. If they don't, agree what step 9 can honestly promise before going further. Launch depends on it.
 
 ## Step 4: Layout and report
 
@@ -93,7 +109,7 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 4. Competing actions rule
 5. Capture and annotate screenshots
 6. Build the HTML report
-7. Check phone sizes as well as desktop
+7. Phone sizes
 8. Trace style problems to their file, if step 3 says so
 
 **Done when**
@@ -102,7 +118,26 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 - Each finding shows an annotated screenshot, its measurements, severity, confidence and a fix
 - The report passes the accessibility checks and UX Hound's own rules
 
-## Step 5: Benchmark
+## Step 5: Speed and accessibility
+
+**Goal:** nobody needs to run Lighthouse as well to learn about speed or accessibility. We say what caused the delay, not only how long it was.
+
+**Likely issues**
+
+1. Find what held up the first paint and the main content
+2. Slow and repeated requests
+3. Images that are too big, load too late or have no size set
+4. Blocked time, and the script behind it
+5. Layout shift, and the element that caused it
+6. Accessibility checks with axe-core
+
+**Done when**
+
+- Each slow loading finding names the request, image or script responsible
+- Times are shown as measured on this machine, with a range from several runs
+- The docs explain why the numbers won't match Lighthouse exactly, and what Lighthouse covers that we don't, such as search engine checks
+
+## Step 6: Benchmark
 
 **Goal:** know how good it is, and let that steer the rest.
 
@@ -122,9 +157,9 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 
 - The answer key stays out of reach of agents, so Georges runs the benchmark himself
 - The test store has only 10 planted problems, and only some are covered by this point. One miss moves the score a long way, so always show the counts beside the percentages
-- A second test site is needed before step 6 starts. It is made outside this project, its problems are unknown to everyone building UX Hound, and it is a different kind of site, so rules can't lean on the shape of a shop
+- A second test site is needed before step 7 starts. It is made outside this project, its problems are unknown to everyone building UX Hound, and it is a different kind of site, so rules can't lean on the shape of a shop
 
-## Step 6: Motion and feedback
+## Step 7: Motion and feedback
 
 **Goal:** the part few other tools attempt.
 
@@ -153,7 +188,7 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 
 **Biggest risk:** timing is noisy, and a rating that jumps about destroys trust. If it can't be made steady, report what was seen, such as "38 frames dropped", without a rating.
 
-## Step 7: Scores and config
+## Step 8: Scores and config
 
 **Goal:** turn findings into scores people can understand and adjust.
 
@@ -161,7 +196,7 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 
 1. Score each metric, and leave out what couldn't be measured
 2. Cognitive friction score, counting motion only once overall
-3. Accessibility and performance metrics
+3. Accessibility and speed scores
 4. Task effort for journeys
 5. Config file with weights, thresholds and rules that can be switched off
 6. Show scores in the report, with what cost each point
@@ -172,7 +207,7 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 - Running the same version on the same page gives the same scores, apart from timing metrics, which stay within 5 points
 - A mistake in the config file gives a message that says how to fix it
 
-## Step 8: Full tracing
+## Step 9: Full tracing
 
 **Goal:** the headline feature. Say which line caused the problem and what to change.
 
@@ -191,7 +226,7 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 - When it isn't sure, it says "Cause not found"
 - The plugin changes nothing in a production build, with a test that proves it
 
-## Step 9: Text and LLM review
+## Step 10: Text and LLM review
 
 **Goal:** judge the words as well as the layout.
 
@@ -209,13 +244,13 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 - LLM findings are marked, and scores are shown with and without them
 - Nothing is sent without `--llm`, with a test that proves it
 
-## Step 10: Launch
+## Step 11: Launch
 
 **Goal:** ready for strangers, including employers.
 
 - [ ] Published to npm, and works with one `npx` command on a clean Mac, Windows and Linux machine
 - [ ] The accuracy targets in the spec are met on both test stores, and published with what it gets wrong
-- [ ] At least 9 in 10 of its confident findings on approved real sites are real
+- [ ] At least 95 in 100 of its confident findings on approved real sites are real
 - [ ] Tested by hand on at least three open source apps
 - [ ] README shows what it does within ten seconds, using a real report or a short recording
 - [ ] A write-up of how it works, and how agents were used to build it
@@ -228,5 +263,5 @@ Not planned: a local UI, pull request comments, Shopify theme tracing, other fra
 
 ## Open questions
 
-1. Which open source apps do we test by hand before launch? Choose at step 8. They need to be React apps built with Vite, so tracing can be tested too.
-2. Is `ux-hound` free on npm? The name can change if it isn't. Check before step 10.
+1. Which open source apps do we test by hand before launch? Choose at step 9. They need to be React apps built with Vite, so tracing can be tested too.
+2. Is `ux-hound` free on npm? The name can change if it isn't. Check before step 11.

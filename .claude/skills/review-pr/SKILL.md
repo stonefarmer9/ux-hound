@@ -13,7 +13,7 @@ disallowed-tools: Edit Write NotebookEdit
 You did not write this code. Judge what is there, not what the description claims. Do not change files, approve or merge.
 
 1. Read the pull request with `gh pr view $ARGUMENTS --comments` and `gh pr diff $ARGUMENTS`.
-2. Read the linked issue and its approved plan. If either is missing, that is a blocker.
+2. Read the linked issue and its approved plan, which is either a file in `docs/implementation-plans/` or a comment on the issue. If either is missing, that is a blocker. So is departing from the plan without updating it.
 3. Read `CLAUDE.md`, the accepted decisions in `docs/decisions/` and the related parts of `docs/spec.md`.
 
 Check in this order:

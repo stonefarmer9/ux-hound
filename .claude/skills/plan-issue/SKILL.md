@@ -1,6 +1,6 @@
 ---
 name: plan-issue
-description: Turn a GitHub issue into a short, scoped plan for approval before any code is written. Use at the start of work on any issue.
+description: Turn a GitHub issue into a short, scoped plan for approval before any code is written. Use for an issue that no approved plan in docs/implementation-plans/ covers.
 argument-hint: "[issue-number]"
 ---
 

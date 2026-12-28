@@ -6,12 +6,12 @@ The product is called UX Hound. The command and package are `ux-hound`.
 
 ## Current stage
 
-Setting up. The code architecture is decided (`docs/decisions/`, 0001 to 0004), but the tooling that enforces it does not exist yet. Until `pnpm check` works, the only code allowed is the issue that sets it up. Update this section when that changes.
+Foundations: `/implement-plan foundations`. The decisions are made, but the tooling that enforces them isn't finished. Until all four of its issues are merged, don't start any other code. Update this section when that changes.
 
 ## How work happens
 
 1. Every change starts from a GitHub issue with acceptance criteria, exclusions and allowed paths. No issue, no change. Use `write-issue` to draft one.
-2. Run `/plan-issue <number>`. Georges, the maintainer, approves the plan before any code is written.
+2. No code is written without a plan approved by Georges, the maintainer. A feature has one in `docs/implementation-plans/`, which covers all its issues: run `/implement-plan <name>`. For any other issue, run `/plan-issue <number>`.
 3. Work on a branch named `<issue>-<short-name>`, such as `12-near-miss-rule`, started from the latest `main`.
 4. Commit in small steps. Each message says what changed and why, in plain words.
 5. Use `open-pr`. It checks the work, runs `test-breaker`, opens the pull request and has it reviewed.
@@ -71,6 +71,7 @@ Read the accepted decisions in `docs/decisions/` before writing code. Use `check
 
 ## Rules for the product
 
+- Accuracy comes first. Check everything, but only claim what we can prove. If a check gives false alarms, make it more accurate. Never drop it, and never leave the false alarm.
 - Rules are plain functions over captured data. They never drive the browser.
 - The engine knows nothing about the CLI, report or UI.
 - Every finding has evidence, a severity and a confidence. Severity and confidence stay separate.
@@ -94,4 +95,6 @@ If the spec and an accepted decision disagree, the decision wins. Point out the 
 
 ## Commands
 
-None yet. Add install, test, lint and typecheck commands here once the tooling exists.
+None yet. The first foundations issue adds them.
+
+Always use pnpm, never npm. Lint is Oxlint, not ESLint (decision 0007).

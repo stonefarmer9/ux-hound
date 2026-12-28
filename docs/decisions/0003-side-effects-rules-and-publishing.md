@@ -46,7 +46,7 @@ People can't publish their own rules yet. That would turn our internal types int
 ### Platforms
 
 - Mac, Windows and Linux. CI tests all three.
-- Every Node version that is still supported. At the time of writing, that means 22 and later.
+- Every Node version that is still supported. At the time of writing, that means 22 and later. Within Node 22, it means 22.18 and later (decision 0007).
 - ES modules only. People run the tool as a command, so a second build would add work and help nobody.
 - Build file paths with `node:path`, never by joining strings with `/`.
 
