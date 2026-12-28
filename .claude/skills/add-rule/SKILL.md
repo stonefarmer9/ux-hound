@@ -31,7 +31,7 @@ If the data isn't captured yet, stop. Extending the collector is a separate issu
 5. Include the measured values as evidence, so a reader can check the finding.
 6. Write a fix that says what to change, not only what is wrong.
 7. Add the rule to the explicit list in `rules`.
-8. Document what the rule finds, why it matters, its options and its known blind spots.
+8. In a `README.md` in the rule's folder, document what the rule finds, why it matters, its options and its known blind spots.
 
 ## Fixing a false positive
 

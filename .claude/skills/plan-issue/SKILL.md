@@ -23,7 +23,7 @@ Produce a plan. Do not edit files or create a branch during this skill.
    **Size:** estimated changed lines.
    ```
 
-5. Check the plan:
+5. Check the plan with `check-architecture`, then check that:
    - Every file is under an allowed path.
    - Every acceptance criterion has a test.
    - It is under about 300 changed lines. If not, propose a split into separate issues.

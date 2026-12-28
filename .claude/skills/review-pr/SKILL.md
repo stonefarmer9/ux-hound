@@ -21,13 +21,7 @@ Check in this order:
 1. **Scope:** is every changed file under an allowed path? Is anything here that the issue didn't ask for?
 2. **Acceptance criteria:** does each have a test that would fail without the change? Run the tests.
 3. **Correctness:** try edge cases, empty input and errors that get swallowed.
-4. **Architecture:** does it follow decisions 0002 and 0003? Look for what lint can't see:
-   - decisions being made in `cli` or `collector` that belong in a pure package
-   - a side effect passed in under another name
-   - types that allow impossible states
-   - an expected failure that throws, or an error that disappears
-   - a lint rule, compiler setting or test that was loosened
-   - an abstraction with only one use
+4. **Architecture:** go through `check-architecture`. Also look for a lint rule, compiler setting, guard or test that was loosened.
 5. **Product rules:** does it follow the "Rules for the product" section of `CLAUDE.md`?
 6. **Answer key:** does anything look copied from or tuned to the test store?
 7. **Simplicity:** is there code that could be deleted?

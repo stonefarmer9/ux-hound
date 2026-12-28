@@ -12,6 +12,7 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git switch *)",
+      "Bash(git pull --ff-only)",
       "Bash(git mv *)",
       "Bash(git cherry-pick *)",
       "Bash(gh issue view *)",
@@ -40,10 +41,12 @@
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/skills/**)",
       "Edit(/.github/workflows/**)",
+      "Edit(/.githooks/**)",
       "Edit(/docs/spec.md)",
       "Edit(/docs/decisions/**)"
     ],
     "deny": [
+      "Read(~/Desktop/**)",
       "Read(//**/hollowmere-store/answers/**)",
       "Read(./.env)",
       "Read(./.env.local)",

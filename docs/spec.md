@@ -369,7 +369,7 @@ The report must pass the tool's own checks.
 
 ## 14. Measuring accuracy
 
-The demo app (`hollowmere-store`, a React shop with 208 products) is a separate project, so agents building the tool don't see the answers. It contains 10 planted issues, one per v1 rule. They are listed in `answers/answer-key.json`, which the tool must never read, along with clean pages that should produce no findings. A benchmark command, run by hand, scores the tool against it. We publish:
+The demo app (`hollowmere-store`, a React shop with 208 products) is a separate project, so agents building the tool don't see the answers. It contains 10 planted issues, one per v1 rule. They are listed in an answer key kept outside both projects, which neither the tool nor the agents may read, along with clean pages that should produce no findings. A benchmark command, run by hand, scores the tool against it. We publish:
 
 - **Found:** share of planted issues detected
 - **Correct:** share of reported issues that are real
