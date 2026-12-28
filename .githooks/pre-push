@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stops pushes to main, however git was started.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Pushing to main is blocked. Push your branch and open a pull request." >&2
+    exit 1
+  fi
+done

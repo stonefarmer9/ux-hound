@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stops commits on main, however git was started.
+if [ "$(git branch --show-current)" = "main" ]; then
+  echo "Commits on main are blocked. Create an issue branch first." >&2
+  exit 1
+fi

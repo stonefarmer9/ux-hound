@@ -5,7 +5,7 @@ description: House style for production TypeScript in this repo, covering types,
 
 # Write code
 
-Lint and the compiler catch the hard rules. This covers the judgement they can't. The reasons are in decisions 0002 and 0003.
+Lint and the compiler catch the hard rules. This covers the judgement they can't. The reasons are in `docs/decisions/`. Use `check-architecture` to decide where code belongs.
 
 ## Start with the types
 

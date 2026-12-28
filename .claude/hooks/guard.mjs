@@ -1,11 +1,13 @@
 // Blocks actions that would break our workflow. Run before tool calls by .claude/settings.json.
-// This catches mistakes. It is not a security boundary: a script can still get round it.
+// This catches mistakes early and explains them. The hooks in .githooks/ and the branch rules on
+// GitHub are the stronger layers behind it.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
 
-const ANSWERS = /hollowmere-store\S*answers|answer-key\.json/i;
+const ANSWERS = /hollowmere\S*answers|answer-key|desktop\/(\S*answers|\S*\*)/i;
+const DESKTOP = /(^|[\s"'/~])desktop(\/|[\s"']|$)/i;
 const STORE = /hollowmere-store/i;
 const WRITES_HISTORY = ['commit', 'merge', 'cherry-pick', 'revert', 'rebase', 'am'];
 
@@ -34,22 +36,37 @@ function nearestFolder(path) {
   return folder;
 }
 
-function checkGit(command, cwd) {
-  const match = command.trim().match(/^git\s+(?:-C\s+(\S+)\s+)?([\w-]+)(.*)$/s);
-  if (!match) return;
-  const [, otherFolder, action, rest] = match;
-  const folder = otherFolder ? resolve(cwd, otherFolder) : cwd;
-  const words = rest.split(/\s+/).filter(Boolean);
+// Messages often describe blocked commands, so leave their text out of the check.
+const withoutMessages = (command) =>
+  command.replace(/(\s-[a-z]*m|\s--(?:message|title|body))[\s=]+("(?:\\.|[^"\\])*"|'[^']*')/g, '$1 text');
 
-  if ((action === 'commit' || action === 'push') && words.includes('--no-verify')) {
+// Finds git however it is started: a full path, a wrapper such as env, or inside bash -c.
+const GIT_COMMAND =
+  /(?:^|[\s(`"'/])git\s+((?:(?:-C|-c|--git-dir|--work-tree)[\s=]+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*)([a-z][\w-]*)(.*)$/s;
+
+function checkGit(command, cwd) {
+  const match = command.match(GIT_COMMAND);
+  if (!match) return;
+  const [, options, action, rest] = match;
+  const otherFolder = options.match(/-C\s+(\S+)/)?.[1];
+  const folder = otherFolder ? resolve(cwd, otherFolder) : cwd;
+  const words = rest.replace(/["'`)]/g, ' ').split(/\s+/).filter(Boolean);
+  const has = (pattern) => words.some((word) => pattern.test(word));
+
+  if (/hookspath/i.test(options + rest)) deny('Git hooks must stay on.');
+  if (action === 'commit' && has(/^(--no-verify|-[a-z]*n[a-z]*)$/)) {
     deny('Checks must not be skipped. Fix what they report.');
   }
   if (WRITES_HISTORY.includes(action) && onMain(folder)) {
     deny('You are on main. Switch to the issue branch in a separate command, then try again.');
   }
+  if (action === 'update-ref' || (action === 'branch' && has(/^main$/) && has(/^-[dDfmM]|^--(delete|force|move)/))) {
+    deny('Never move or delete main.');
+  }
   if (action === 'push') {
-    if (words.some((word) => /^(-f|--force.*|\+.+)$/.test(word))) deny('Force pushing is not allowed.');
-    if (onMain(folder) || words.some((word) => /^(.*:)?(refs\/heads\/)?main$/.test(word))) {
+    if (has(/^--no-verify$/)) deny('Checks must not be skipped. Fix what they report.');
+    if (has(/^(-f|--force.*|\+.+)$/)) deny('Force pushing is not allowed.');
+    if (onMain(folder) || has(/^(--all|--mirror|(.*:)?(refs\/heads\/)?main)$/)) {
       deny('Never push to main. Push the issue branch and open a pull request.');
     }
   }
@@ -68,15 +85,18 @@ try {
   const projectFolder = process.env.CLAUDE_PROJECT_DIR ?? cwd;
 
   if (tool === 'Bash') {
-    if (ANSWERS.test(input.command)) deny('The answer key is off limits. See CLAUDE.md.');
-    input.command.split(/&&|\|\||[;|\n]/).forEach((part) => checkGit(part, cwd));
-    if (STORE.test(input.command)) {
+    const command = withoutMessages(input.command);
+    if (ANSWERS.test(command)) deny('The answer key is off limits. See CLAUDE.md.');
+    if (DESKTOP.test(command)) deny('Nothing in this project needs the Desktop, and the answer key is kept there.');
+    if (/\bgh\s+pr\s+merge\b/.test(command)) deny('Only Georges merges pull requests.');
+    command.split(/&&|\|\||[;|\n]/).forEach((part) => checkGit(part, cwd));
+    if (STORE.test(command)) {
       respond('ask', 'This command touches the test store. Check it cannot read the answers folder.');
     }
   } else {
     const path = resolve(cwd, input.file_path ?? input.notebook_path ?? input.path ?? '.');
     const target = `${path}/${input.pattern ?? ''}/${input.glob ?? ''}`;
-    if (ANSWERS.test(path) || (STORE.test(target) && /answers|answer-key/i.test(target))) {
+    if (DESKTOP.test(path) || ANSWERS.test(path) || (STORE.test(target) && /answers|answer-key/i.test(target))) {
       deny('The answer key is off limits. See CLAUDE.md.');
     }
     if ((tool === 'Grep' || tool === 'Glob') && /hollowmere-store\/?$/i.test(path)) {

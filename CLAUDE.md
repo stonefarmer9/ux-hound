@@ -17,7 +17,16 @@ Setting up. The code architecture is decided (`docs/decisions/`, 0001 to 0004), 
 5. Use `open-pr`. It checks the work, runs `test-breaker`, opens the pull request and has it reviewed.
 6. Georges squash merges. Never merge, push to `main` or force push.
 
-A hook in `.claude/hooks/guard.mjs` blocks edits, commits and pushes on `main`. If it stops you, follow its message. Never work around it.
+## Guards
+
+These are blocked by hooks and by GitHub. Don't try them, and don't look for another way to do the same thing:
+
+- Editing files, committing or pushing on `main`, and moving or deleting it
+- Force pushing, skipping checks, or turning hooks off
+- Merging a pull request
+- Reading the answer key, or anything on the Desktop
+
+Changing files on `main` through a script or shell command counts as editing. If a guard stops something you think is legitimate, stop and tell Georges. Never edit a guard to get past it.
 
 ## When to stop and ask
 
@@ -51,12 +60,12 @@ Plan and build in the main session, because subagents can't ask Georges question
 
 ## Code standards
 
-Read decisions 0002 to 0004 in `docs/decisions/` before writing code, and use the `write-code` and `write-tests` skills. The standards most often broken:
+Read the accepted decisions in `docs/decisions/` before writing code. Use `check-architecture` to decide where code belongs, then `write-code` and `write-tests`. The standards most often broken:
 
 - Never cast: no `as`, `<Type>value`, `any`, `!`, `@ts-ignore`, `@ts-expect-error` or custom type guards (`value is Type`), including in tests. Only `as const` and `satisfies` are allowed. If you want a cast, the types are wrong, so fix them.
 - Parse outside data with Zod at the edge, and derive its type from the schema.
 - Return expected failures as a `Result`. Throw only for bugs. Never swallow an error.
-- `core`, `rules` and `report` have no side effects. Pass in the time and anything else from outside.
+- `core`, `rules`, `report` and `vite` have no side effects. Pass in the time and anything else from outside.
 - Follow the package import table. Never import another package's internal files.
 - Never turn off a lint rule to get a change through.
 
@@ -71,7 +80,7 @@ Read decisions 0002 to 0004 in `docs/decisions/` before writing code, and use th
 
 ## The answer key is off limits
 
-The test store is a separate project, `hollowmere-store`. Never read, search or print its `answers/` folder, by any method, and never ask for its contents. Rules written to match known answers would make the accuracy results worthless. Never name the store's pages, selectors or components in product code or tests; write your own fixtures.
+The test store is a separate project, `hollowmere-store`. Its answer key is kept somewhere else. Never look for it, read it by any method, or ask what it says. Rules written to match known answers would make the accuracy results worthless. Never name the store's pages, selectors or components in product code or tests; write your own fixtures.
 
 ## Decisions
 
