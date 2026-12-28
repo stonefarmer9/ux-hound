@@ -13,8 +13,27 @@ Setting up. The code architecture is decided (`docs/decisions/`, 0001 to 0003), 
 1. Every change starts from a GitHub issue with acceptance criteria, exclusions and allowed paths. No issue, no change.
 2. Run `/plan-issue <number>`. Georges approves the plan before any code is written.
 3. Work on a branch named `<issue>-<short-name>`, such as `12-near-miss-rule`.
-4. Open a pull request that links the issue and shows test evidence.
-5. Georges merges. Never merge, push to `main` or force push.
+4. Commit, then have `test-breaker` try to break the change. Add tests for what it finds.
+5. Open a pull request that links the issue and shows test evidence, including the `test-breaker` result.
+6. Run `/review-pr <number>` and fix any blockers.
+7. Georges merges. Never merge, push to `main` or force push.
+
+## Subagents
+
+Plan and build in the main session, because subagents can't ask Georges questions. Hand off only these jobs:
+
+| Agent | Use it for |
+|---|---|
+| `researcher` | Checking current docs before choosing a tool |
+| `test-breaker` | Finding mistakes the tests don't catch |
+| `reviewer` | Reviewing pull requests, through `/review-pr` |
+| `peon` | Exact, mechanical jobs such as renames, in the background |
+| `false-positive-hunter` | Challenging findings on real sites, once UX Hound runs |
+
+- `test-breaker` and `peon` work in a copy made from your last commit, so commit first. They can't see uncommitted changes.
+- Give each one everything it needs. It can't see this conversation.
+- While `peon` works, stay out of the files it is changing. When it reports back, read its diff, then cherry-pick its commit and run the checks again.
+- A peon's work must still fit the current issue's allowed paths.
 
 ## Scope
 

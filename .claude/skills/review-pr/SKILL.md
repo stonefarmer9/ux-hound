@@ -3,6 +3,7 @@ name: review-pr
 description: Review a pull request against its issue, approved plan and the spec, in a fresh context. Use when a pull request is ready for review.
 argument-hint: "[pr-number]"
 context: fork
+agent: reviewer
 background: false
 disallowed-tools: Edit Write NotebookEdit
 ---

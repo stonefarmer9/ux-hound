@@ -10,7 +10,7 @@ Produce a plan. Do not edit files or create a branch during this skill.
 
 1. Read the issue with `gh issue view $ARGUMENTS --comments`.
 2. Check it has acceptance criteria, exclusions and allowed paths. If any is missing or vague, propose wording and stop until Georges agrees it.
-3. Read the related parts of `docs/spec.md`, any accepted decisions, and the code you expect to change.
+3. Read the related parts of `docs/spec.md`, any accepted decisions, and the code you expect to change. If the issue involves choosing a tool, a new dependency or an unfamiliar API, ask the `researcher` subagent first and link its evidence in the plan.
 4. Write the plan in this form:
 
    ```markdown

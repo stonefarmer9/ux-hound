@@ -15,5 +15,42 @@
       "Edit(/docs/spec.md)",
       "Edit(/docs/decisions/**)"
     ]
+  },
+  "worktree": {
+    "baseRef": "head"
+  },
+  "hooks": {
+    "SubagentStart": [
+      {
+        "matcher": "peon",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/peon-banner.mjs",
+              "start"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "peon",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/peon-banner.mjs",
+              "stop"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
