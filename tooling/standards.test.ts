@@ -3,6 +3,8 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { z } from "zod";
+import { ADVICE } from "./advice.ts";
 
 // Every sample goes in one folder laid out like the repo, linted once with the
 // real config. A rule that quietly stops matching looks green, so each sample
@@ -34,6 +36,22 @@ const banned = {
     `${leak}export const a: unknown = leak.size;`,
   ],
   "typescript(no-unsafe-function-type)": ["export type A = Function;"],
+  "typescript(no-unsafe-class-instance-assignment)": [
+    "class A { a = 1; } class B { a = 1; } export const a: A = new B();",
+  ],
+  "typescript(no-unsafe-declaration-merging)": [
+    "export interface A { a: 1 } export class A {}",
+  ],
+  "typescript(no-unsafe-enum-assignment)": [
+    "enum E { A } export function a(b: { e: E }) { b.e = 0; }",
+  ],
+  "typescript(no-unsafe-enum-comparison)": [
+    "enum E { A } export const a = (e: E) => e === 0;",
+  ],
+  "typescript(no-unsafe-type-assertion)": [
+    `${unknown}export const a = v as string;`,
+  ],
+  "typescript(no-unsafe-unary-minus)": ["export const a = (b: string) => -b;"],
   "typescript(no-non-null-assertion)": ["export const a = [1].at(0)!;"],
   "typescript(ban-ts-comment)": [
     "// @ts-ignore: a long enough reason\nexport const a = 1;",
@@ -72,7 +90,7 @@ const sideEffects = {
     "export const a = Math.random();",
   ],
   "eslint(no-restricted-globals)":
-    "console process fetch performance crypto globalThis setTimeout setInterval setImmediate queueMicrotask requestAnimationFrame requestIdleCallback"
+    "console process fetch performance crypto globalThis global setTimeout setInterval setImmediate queueMicrotask requestAnimationFrame requestIdleCallback"
       .split(" ")
       .map((name) => `export const a: unknown = ${name};`),
   "import(no-nodejs-modules)": [
@@ -85,6 +103,7 @@ const sideEffects = {
     "export const a = Date();",
     "const D = Date; export const a = new D();",
     "export const a = { Date };",
+    'const k = "now"; export const a = Date[k]();',
     "const M = Math; export const a = M.random();",
     "export const a = Date().length;",
   ],
@@ -250,8 +269,38 @@ test("advice is ours where Oxlint has none, or recommends what we ban", () => {
   const advice = output.split("\n").filter((line) => line.includes("Instead:"));
 
   expect(advice.join("\n")).not.toMatch(
-    /See http|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
+    /the way http|with "@ts-|`void`|type guard|use a type annotation|safely|browser-compatible|local variable/,
   );
+});
+
+const askOxlint = (...args: string[]): unknown => {
+  const bin = join(root, "node_modules/oxlint/bin/oxlint");
+  const run = spawnSync(process.execPath, [bin, ...args], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: Infinity,
+  });
+  return JSON.parse(run.stdout);
+};
+
+test("every type aware rule we turn on has advice of ours", () => {
+  const Rules = z.array(
+    z.object({ value: z.string(), scope: z.string(), type_aware: z.boolean() }),
+  );
+  const Config = z.object({ rules: z.record(z.string(), z.unknown()) });
+  const { rules: enabled } = Config.parse(askOxlint("--print-config"));
+  const typeAware = Rules.parse(
+    askOxlint("--rules", "--format", "json"),
+  ).filter(
+    ({ scope, value, type_aware }) =>
+      type_aware && `${scope}/${value}` in enabled,
+  );
+
+  expect(typeAware.length).toBeGreaterThan(20);
+  const missing = typeAware.filter(
+    ({ scope, value }) => !ADVICE.has(`${scope}(${value})`),
+  );
+  expect(missing).toEqual([]);
 });
 
 const clean = { path: "packages/core/src/a.ts", code: "export const a = 1;" };

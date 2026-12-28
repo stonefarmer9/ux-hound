@@ -2,44 +2,9 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { z } from "zod";
+import { ADVICE } from "./advice.ts";
 import { checkFiles } from "./house-rules/check-files.ts";
 import type { Problem } from "./house-rules/house-rules.ts";
-
-const NO_ANY =
-  "Start with `unknown` where the value enters, then parse it with Zod.";
-const NO_CASTS = "Don't cast. Parse outside data with Zod, or fix the type.";
-const NO_SIDE_EFFECTS =
-  "Take the result as an argument. Decision 0003 says which package may do this.";
-
-// Oxlint gives no advice for these, or advice that breaks our own standards.
-const ADVICE = new Map([
-  ["typescript(consistent-type-assertions)", NO_CASTS],
-  ["typescript(no-unsafe-type-assertion)", NO_CASTS],
-  ["typescript(no-explicit-any)", NO_ANY],
-  ["typescript(no-unsafe-argument)", NO_ANY],
-  ["typescript(no-unsafe-assignment)", NO_ANY],
-  ["typescript(no-unsafe-call)", NO_ANY],
-  ["typescript(no-unsafe-member-access)", NO_ANY],
-  ["typescript(no-unsafe-return)", NO_ANY],
-  [
-    "typescript(no-non-null-assertion)",
-    "Check for the missing value, and handle it.",
-  ],
-  [
-    "typescript(ban-ts-comment)",
-    "Fix the type error. No comment may hide it, @ts-expect-error included.",
-  ],
-  [
-    "typescript(no-floating-promises)",
-    "Await it, or return it so the caller can.",
-  ],
-  [
-    "typescript(switch-exhaustiveness-check)",
-    "Add a case for each value it lists.",
-  ],
-  ["import(no-nodejs-modules)", NO_SIDE_EFFECTS],
-  ["eslint(no-restricted-globals)", NO_SIDE_EFFECTS],
-]);
 
 const OxlintOutput = z.object({
   diagnostics: z.array(
@@ -83,7 +48,10 @@ function runOxlint(): Problem[] {
       column: labels[0]?.span.column ?? 1,
       rule: code,
       message,
-      advice: ADVICE.get(code) ?? help ?? `See ${url ?? "the Oxlint docs"}`,
+      advice:
+        ADVICE.get(code) ??
+        help ??
+        `Write it the way ${url ?? "the Oxlint docs"} shows.`,
     }),
   );
 }

@@ -53,7 +53,8 @@ function findUnpredictableValues({ program }: ParseResult): number[] {
     },
     // Oxlint bans Date.now and Math.random. The other members are predictable.
     MemberExpression({ object, property, computed }) {
-      allow(object);
+      // Date[key] could be Date.now, but Oxlint reads the key in Date["now"].
+      if (!computed || property.type === "Literal") allow(object);
       if (!computed) allow(property);
     },
     BinaryExpression({ operator, right }) {

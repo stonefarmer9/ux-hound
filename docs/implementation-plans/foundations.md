@@ -97,6 +97,7 @@ Pure packages also set `types` to an empty list. With no browser or Node types, 
 ```text
 .oxlintrc.json
 tooling/lint.ts          runs both, and says what to do about each problem
+tooling/advice.ts        what to do instead, for each rule
 tooling/house-rules/
   house-rules.ts         one plain function for each rule, given a syntax tree
   check-files.ts         finds the files and checks each one
