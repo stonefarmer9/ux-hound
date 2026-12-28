@@ -57,12 +57,21 @@ jobs:
 
   # The only check the branch rule asks for. It runs even when a job above
   # fails, because GitHub counts a skipped check as passing.
+  #
+  # It asks GitHub for the result of each job. Don't use needs.*.result: it said
+  # "success" for the whole matrix when two of its jobs had been cancelled.
   check:
     if: ${{ always() }}
     needs: [test, linked-issue]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
     steps:
-      - run: test "$ALL_PASSED" = true
+      - name: Every other job passed
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" > jobs.json
+          jq --raw-output '.jobs[] | "\(.conclusion)  \(.name)"' jobs.json
+          jq --exit-status '[.jobs[] | select(.name != "check") | .conclusion] | length > 1 and all(. == "success")' jobs.json
         env:
-          ALL_PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+          GH_TOKEN: ${{ github.token }}

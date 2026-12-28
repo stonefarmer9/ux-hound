@@ -19,10 +19,10 @@ describe.each(workflows)("$name", ({ lines }) => {
   });
 
   test("can only read", () => {
-    expect(lines.join("\n")).toContain("\npermissions:\n  contents: read\n\n");
-    expect(lines.filter((line) => /permissions:|: write/.test(line))).toEqual([
-      "permissions:",
-    ]);
+    const text = lines.join("\n");
+
+    expect(text).toContain("\npermissions:\n  contents: read\n\n");
+    expect(text).not.toMatch(/permissions: \S|: write/);
   });
 });
 
@@ -38,7 +38,16 @@ test("runs these commands, and nothing can excuse a failure", () => {
     "- run: pnpm check",
     "- run: pnpm install --frozen-lockfile",
     "run: node tooling/linked-issue.ts",
-    '- run: test "$ALL_PASSED" = true',
+    "run: |",
+  ]);
+  expect(linesWith("gh api")).toEqual([
+    'gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" > jobs.json',
+  ]);
+  expect(check.slice(-4).map((line) => line.trim())).toEqual([
+    `jq --exit-status '[.jobs[] | select(.name != "check") | .conclusion] | length > 1 and all(. == "success")' jobs.json`,
+    "env:",
+    "GH_TOKEN: ${{ github.token }}",
+    "",
   ]);
   expect(linesWith("if:")).toEqual([
     "- if: github.event_name == 'pull_request'",
@@ -59,7 +68,7 @@ test("only uses these expressions, none of them in a command", () => {
     "PR_AUTHOR: ${{ github.event.pull_request.user.login }}",
     "PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}",
     "if: ${{ always() }}",
-    "ALL_PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}",
+    "GH_TOKEN: ${{ github.token }}",
   ]);
 });
 
