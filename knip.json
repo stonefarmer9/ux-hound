@@ -1,5 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  // tooling/lint.ts runs Oxlint by its path, and Oxlint finds tsgolint itself.
+  "ignoreDependencies": ["oxlint", "oxlint-tsgolint"],
   "workspaces": {
     ".": {
       "project": ["tooling/**/*.ts"]

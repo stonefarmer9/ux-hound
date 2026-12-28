@@ -1,0 +1,133 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "options": { "typeAware": true, "respectEslintDisableDirectives": false },
+  "categories": { "correctness": "error", "suspicious": "error" },
+  // The only list of what lint skips. lint.ts turns ignore files off, so they
+  // can't hide code. Keep it the same as the one in check-files.ts.
+  "ignorePatterns": [
+    ".git/",
+    ".claude/",
+    "node_modules/",
+    "dist/",
+    "coverage/",
+    "/results/"
+  ],
+  "rules": {
+    "typescript/consistent-type-assertions": [
+      "error",
+      { "assertionStyle": "never" }
+    ],
+    // import("x").A in a type gets past no-restricted-imports.
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-class-instance-assignment": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-unsafe-enum-assignment": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unsafe-unary-minus": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      { "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true }
+    ],
+    "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
+    "typescript/switch-exhaustiveness-check": "error",
+    "import/no-default-export": "error",
+    // Applies outside packages. Each package below repeats it, because the last
+    // matching block replaces this one instead of adding to it.
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^@ux-hound/[^/]+/|^\\.{1,2}/(?:.*/)?(?:core|rules|collector|tracer|report|vite|cli)/src(?:/|$)",
+            "message": "Import the package by its name, such as @ux-hound/core. If what you need isn't there, export it from that package's index.ts."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.config.ts"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      // No side effects in these (decision 0003).
+      "files": ["packages/{core,rules,report,vite}/**"],
+      "rules": {
+        "import/no-nodejs-modules": "error",
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "Take the time as an argument."
+          },
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Take the random value as an argument."
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          "console",
+          "process",
+          "fetch",
+          "performance",
+          "crypto",
+          "globalThis",
+          "global",
+          "setTimeout",
+          "setInterval",
+          "setImmediate",
+          "queueMicrotask",
+          "requestAnimationFrame",
+          "requestIdleCallback"
+        ]
+      }
+    },
+    {
+      "files": ["packages/core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@ux-hound/|^ux-hound(?:/|$)|^\\.{1,2}/(?:.*/)?(?:core|rules|collector|tracer|report|vite|cli)/src(?:/|$)",
+                "message": "core can't import other packages (decision 0002). Move what you need into core, or this code out of it."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // These five have the same row in the tables in decisions 0002 and 0004.
+      "files": ["packages/{rules,collector,tracer,report,vite}/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@ux-hound/(?:rules|collector|tracer|report|vite|cli)(?:/|$)|^@ux-hound/core/|^ux-hound(?:/|$)|^\\.{1,2}/(?:.*/)?(?:core|rules|collector|tracer|report|vite|cli)/src(?:/|$)",
+                "message": "This package may only import @ux-hound/core, by that name (decisions 0002 and 0004). Pass anything else in from cli."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

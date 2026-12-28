@@ -96,9 +96,11 @@ Pure packages also set `types` to an empty list. With no browser or Node types, 
 
 ```text
 .oxlintrc.json
+tooling/lint.ts          runs both, and says what to do about each problem
+tooling/advice.ts        what to do instead, for each rule
 tooling/house-rules/
   house-rules.ts         one plain function for each rule, given a syntax tree
-  check-files.ts         finds the files and prints what is wrong
+  check-files.ts         finds the files and checks each one
 tooling/standards.test.ts
 ```
 
@@ -110,10 +112,10 @@ tooling/standards.test.ts
 |---|---|
 | `value as Type`, `<Type>value` | `consistent-type-assertions` with `never`. It still allows `as const` |
 | `any`, written or leaking in | `no-explicit-any`, and every `no-unsafe-*` rule |
-| Non-null `!` | `no-non-null-assertion` |
+| Non-null `!` | `no-non-null-assertion`, and a **house rule** for `a!: string` |
 | `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` | `ban-ts-comment`, with every one banned even with a description |
 | Default exports | `import/no-default-export`. Tool config files are exempt |
-| A promise nobody waits for | `no-floating-promises` |
+| A promise nobody waits for | `no-floating-promises`, with `void` not accepted as waiting |
 | `value is Type`, `asserts value is Type` | **House rule** |
 | Switching a rule off in a comment | **House rule.** It rejects any `oxlint-disable` or `eslint-disable` comment |
 | Unhandled cases in a `switch` | `switch-exhaustiveness-check` |
@@ -123,13 +125,13 @@ tooling/standards.test.ts
 - `Date.now()` and `Math.random()`, with `no-restricted-properties`
 - `console`, `process`, `fetch`, `performance`, `crypto`, `globalThis`, and every timer, with `no-restricted-globals`
 - Every Node import, with or without `node:`, with `import/no-nodejs-modules`
-- `new Date()` with nothing in the brackets, `Date()`, and `import()`, as **house rules**
+- `new Date()` with nothing in the brackets, `Date()`, and `import()`, as **house rules**. `Date` and `Math` can't be given another name either, or `const D = Date` would hide a call
 
-**Import boundaries:** one `no-restricted-imports` block for each package, from the tables in decisions 0002 and 0004. Also ban reaching inside another package, by name or by a relative path such as `../../core/src/`. Write the blocks now for packages that don't exist yet.
+**Import boundaries:** a `no-restricted-imports` block for each different row, from the tables in decisions 0002 and 0004. `rules`, `collector`, `tracer`, `report` and `vite` may import the same things, so they share a block, but the tests cover each one. Also ban reaching inside another package, by name or by a relative path such as `../../core/src/`. `consistent-type-imports` stops `import("x").A` in a type from getting past these. Write the blocks now for packages that don't exist yet.
 
 House rules read the syntax tree from `oxc-parser`, the parser Oxlint itself uses. **Check** that it reports comments and type predicates. It doesn't need type information, so keep out any rule that would.
 
-Every message says what to do instead, not only what is wrong: "Don't cast. Parse outside data with Zod, or fix the type."
+Every message says what to do instead, not only what is wrong: "Don't cast. Parse outside data with Zod, or fix the type." Oxlint only allows custom messages on its `no-restricted-*` rules, and some of its own advice breaks our standards. So `tooling/lint.ts` reads its JSON output, using Zod, and prints our advice instead.
 
 **Tests**
 
