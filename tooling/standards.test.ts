@@ -73,6 +73,9 @@ const sideEffects = {
   "house(no-current-time)": [
     "export const a = new Date();",
     "export const a = Date();",
+    "const D = Date; export const a = new D();",
+    "export const a = { Date };",
+    "export const a = Date().length;",
   ],
   "house(no-dynamic-import)": [
     'export const a = async (): Promise<unknown> => import("./b.ts");',
@@ -83,6 +86,9 @@ const allowed = [
   "export const a = { b: 1 } as const;",
   "export const a = { b: 1 } satisfies { b: number };",
   "export const a = (time: number): Date => new Date(time);",
+  "export const a = (v: unknown) => v instanceof Date;",
+  "export const a = Date.UTC(2026, 0);",
+  "export type A = { Date: Date }; export const a: A = { Date: new Date(0) };",
   "// Lint is strict here.\nexport const a = 1;",
 ];
 

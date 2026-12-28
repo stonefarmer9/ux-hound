@@ -1,6 +1,6 @@
 // The bans Oxlint has no stable rule for (decision 0007). When it gains one,
 // delete ours.
-import { parseSync, Visitor, type ParseResult } from "oxc-parser";
+import { parseSync, Visitor, type Node, type ParseResult } from "oxc-parser";
 
 export type Problem = {
   path: string;
@@ -39,18 +39,37 @@ function findDisableComments({ comments }: ParseResult): number[] {
     .map(({ start }) => start);
 }
 
+// Lists where Date is safe and reports the rest, so giving it another name
+// (`const D = Date`) can't hide a call.
 function findCurrentTime({ program }: ParseResult): number[] {
+  const safe = new Set<number>();
+  const allow = (node: Node) => {
+    if (node.type === "Identifier") safe.add(node.start);
+  };
   const found: number[] = [];
   new Visitor({
-    NewExpression({ callee, arguments: values, start }) {
-      const isDate = callee.type === "Identifier" && callee.name === "Date";
-      if (isDate && values.length === 0) found.push(start);
+    NewExpression({ callee, arguments: values }) {
+      if (values.length > 0) allow(callee);
     },
-    // Called without `new`, Date ignores its arguments and returns the time now.
-    CallExpression({ callee, start }) {
-      if (callee.type === "Identifier" && callee.name === "Date") {
-        found.push(start);
-      }
+    // Oxlint bans Date.now, and the rest, such as Date.UTC, are predictable.
+    MemberExpression({ object, property, computed }) {
+      allow(object);
+      if (!computed) allow(property);
+    },
+    BinaryExpression({ operator, right }) {
+      if (operator === "instanceof") allow(right);
+    },
+    Property({ key, computed, shorthand }) {
+      if (!computed && !shorthand) allow(key);
+    },
+    TSPropertySignature({ key, computed }) {
+      if (!computed) allow(key);
+    },
+    TSTypeReference({ typeName }) {
+      allow(typeName);
+    },
+    Identifier({ name, start }) {
+      if (name === "Date" && !safe.has(start)) found.push(start);
     },
   }).visit(program);
   return found;
@@ -83,8 +102,8 @@ const HOUSE_RULES: HouseRule[] = [
   },
   {
     name: "no-current-time",
-    message: "This package can't read the current time.",
-    advice: "Take the time as an argument.",
+    message: "Used this way, Date can read the current time.",
+    advice: "Take the time as an argument, and only use new Date(value).",
     onlyInPurePackages: true,
     find: findCurrentTime,
   },
