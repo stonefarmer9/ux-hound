@@ -109,6 +109,10 @@ test("only starts at the real heading", () => {
   const before = `- [ ] Fails if there are no allowed paths
 - [ ] \`docs/\` says so
 
+## Allowed paths we rejected
+
+\`docs/\`
+
 \`\`\`md
 ## Allowed paths
 
