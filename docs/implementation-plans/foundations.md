@@ -15,7 +15,7 @@ Facts marked **check** were not proven when this was written. Ask `researcher` f
 ## Before you start
 
 - `node --version` is 22.18 or later, and `pnpm --version` works
-- `git config core.hooksPath` prints `.githooks`
+- `git config --get core.hooksPath` prints `.githooks`
 
 `pnpm check` doesn't exist until issue 1 is done, so skip it until then.
 
@@ -44,6 +44,7 @@ vitest.config.ts
 knip.json
 .prettierignore
 tooling/enable-git-hooks.ts
+tooling/workspace.test.ts   proves the settings that would fail silently
 packages/core/
   package.json           private, named @ux-hound/core
   tsconfig.json

@@ -69,6 +69,7 @@ const cases = [
   ['no opinion', 'a message with -a and -m together', () => bash('git commit -am "Block commits on main"')],
   ['no opinion', 'reading history about main', () => bash('git diff --stat main...HEAD')],
   ['no opinion', 'restoring a file from main', () => bash('git checkout main -- a.ts')],
+  ['no opinion', 'checking that git hooks are on', () => bash('git config --get core.hooksPath')],
   ['deny', 'reading the Desktop', () => bash('cat ~/Desktop/an*/*.json')],
   ['deny', 'opening a Desktop file', () => decide('Read', { file_path: '/Users/x/Desktop/answers/a.json' })],
   ['exit 2', 'input it does not understand', () => decide('Bash', 'not json')],
