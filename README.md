@@ -7,4 +7,7 @@ A local, open source tool that finds user experience issues in web apps, traces 
 - [Spec](docs/spec.md)
 - [Build plan](docs/plan.md)
 - [Decisions](docs/decisions/)
-- [How we work](CLAUDE.md)
+- [Contributing](CONTRIBUTING.md)
+- [How agents work here](CLAUDE.md)
+
+Released under the [MIT licence](LICENSE).

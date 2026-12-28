@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Stays on the oldest Node we support, so newer features don't compile.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # Oxlint's type aware part is built from one exact TypeScript version, so
+      # these move together, major versions included. The first match wins.
+      lint-and-types:
+        patterns: [oxlint, oxlint-tsgolint, typescript]
+      minor:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
