@@ -6,7 +6,7 @@ dist
 !.env.example
 coverage
 *.tsbuildinfo
-.ux-hound/
+/results/
 .claude/settings.local.json
 .claude/local/
 CLAUDE.local.md

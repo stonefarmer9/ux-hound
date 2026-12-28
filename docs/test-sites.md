@@ -16,5 +16,5 @@ The only real websites UX Hound may be run against during development. Only Geor
 - One run per site at a time, and no more than a few pages. Never run them in CI.
 - If a site blocks automated browsers or shows a check for bots, stop. Don't try to get past it.
 - Before the first run on a site, check that its terms and `robots.txt` allow it. If they don't, remove it from this list.
-- Keep recordings and screenshots on your own machine. They are never committed.
-- Never publish findings about a named site, including in issues, pull requests and benchmarks. Publish totals, and describe an example by its pattern: "a shop with overlapping banners". These sites are here to test us, not to be criticised.
+- Keep everything a run produces in `results/`, which git ignores. Recordings, screenshots and findings are never committed.
+- Never publish findings about a named site, including in issues, pull requests and commit messages. Describe an example by its pattern: "a shop with overlapping banners". These sites are here to test us, not to be criticised.

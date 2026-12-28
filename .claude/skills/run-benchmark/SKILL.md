@@ -12,9 +12,11 @@ Measures the targets in section 14 of `docs/spec.md`: found 80%, correct 90%, tr
 
 1. Check that `CLAUDE.md` lists a benchmark command. If it doesn't, the scorer hasn't been built: say so and stop. Don't improvise one or score by hand.
 2. Check the working tree is clean and note the commit.
-3. Run the command. Its output must be totals only: found, correct and traced. If it prints individual answers, stop and report that as a bug.
-4. Compare with the latest entry in `docs/benchmarks.md`. Create the file if this is the first run.
-5. On a branch with its own issue, add an entry with the date, commit, three scores and one line on what changed.
+3. Ask Georges to run the command in his own terminal and paste the output, because you are blocked from the answer key it reads. The output must be totals only: found, correct and traced. If it shows individual answers, stop and report that as a bug.
+4. Compare with the latest entry in `results/benchmarks.md`. Create the file if this is the first run.
+5. Add an entry with the date, commit, three scores and one line on what changed.
 6. Report the scores against target and against last time. If anything dropped, say so first.
+
+Git ignores `results/`. Never commit the scores or repeat them in an issue or pull request.
 
 If a score is poor, don't hunt for the missed issues in the store. Suggest which kind of rule to test more widely with new fixtures. Never change a rule and the benchmark in the same pull request.

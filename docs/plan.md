@@ -7,6 +7,7 @@ How UX Hound gets built, in order. [The spec](spec.md) says what it does and [th
 - Each step works from end to end, and leaves something you can run or show.
 - Each step is a GitHub milestone. Its issues are written when the step starts, not before, because each step teaches us something about the next.
 - A step is finished when its "Done when" list is true on `main`, not when its code is written.
+- Only code and docs are committed. Everything UX Hound produces goes in `results/`, which git ignores, until launch.
 - A new idea goes under "Later" unless the current step can't finish without it.
 
 ## Overview
@@ -114,13 +115,13 @@ This is an experiment on its own branch, and its code is not merged. Tracing is 
 **Done when**
 
 - One command prints found, correct and traced
-- `docs/benchmarks.md` holds the first result, however bad
+- The first result is saved in `results/`, however bad
 - Results count only the kinds of problem we have rules for, and say how many that is
 
 **Watch out for**
 
 - The answer key stays out of reach of agents, so Georges runs the benchmark himself
-- The test store has only 10 planted problems, and only some are covered by this point. One miss moves the score a long way, so always publish the counts beside the percentages
+- The test store has only 10 planted problems, and only some are covered by this point. One miss moves the score a long way, so always show the counts beside the percentages
 - A second test site is needed before step 6 starts. It is made outside this project, its problems are unknown to everyone building UX Hound, and it is a different kind of site, so rules can't lean on the shape of a shop
 
 ## Step 6: Motion and feedback

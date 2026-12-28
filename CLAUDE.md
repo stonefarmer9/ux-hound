@@ -82,6 +82,10 @@ Read the accepted decisions in `docs/decisions/` before writing code. Use `check
 
 The test store is a separate project, `hollowmere-store`. Its answer key is kept somewhere else. Never look for it, read it by any method, or ask what it says. Rules written to match known answers would make the accuracy results worthless. Never name the store's pages, selectors or components in product code or tests; write your own fixtures.
 
+## Results stay out of git
+
+Save anything UX Hound produces, such as recordings, screenshots, reports, findings and benchmark scores, in `results/`. Git ignores it. Never commit results, force them in, or copy them into issues, pull requests or docs. This covers our own test sites too. Small fixtures written by hand for tests are code, so those are fine.
+
 ## Decisions
 
 Record a decision in `docs/decisions/` when it is hard to reverse, affects more than one package, or changes the spec. Copy `docs/decisions/template.md`. Only Georges marks one as accepted.
