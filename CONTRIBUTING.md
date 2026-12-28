@@ -26,7 +26,7 @@ If `pnpm check` passes, you're ready. There is nothing to build, because Node ru
 3. **Fork the repo and create a branch** named after the issue, such as `12-near-miss-rule`.
 4. **Write the change and its tests.** Keep it under about 300 lines. If it needs more, suggest a split.
 5. **Run `pnpm check`.** It runs the same checks as CI, apart from the one for the linked issue. `pnpm format` fixes formatting.
-6. **Open a pull request** that starts with `Closes #12`, using your issue's number. Link exactly one issue, or the checks fail.
+6. **Open a pull request** that starts with `Closes #12`, using your issue's number. Link exactly one issue, or the checks fail. They also fail if you change a file the issue doesn't list under "Allowed paths". If you need another file, ask in the issue.
 7. **Georges reviews it** and squash merges it.
 
 If you notice something unrelated, open a new issue instead of fixing it in the same pull request.
