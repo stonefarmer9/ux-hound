@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -15,8 +15,12 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
+// Node 22 may warn about running TypeScript, which isn't the script's own output.
 const runScript = () =>
-  spawnSync(process.execPath, [script], { cwd: folder, encoding: "utf8" });
+  spawnSync(process.execPath, ["--no-warnings", script], {
+    cwd: folder,
+    encoding: "utf8",
+  });
 
 test("points Git at .githooks", () => {
   execFileSync("git", ["init", "--quiet"], { cwd: folder });
@@ -33,9 +37,17 @@ test("points Git at .githooks", () => {
 });
 
 test("does nothing, quietly, when there is no Git folder", () => {
-  const { status, stdout } = runScript();
+  const { status, stdout, stderr } = runScript();
 
   expect(status).toBe(0);
   expect(stdout).toBe("");
+  expect(stderr).toBe("");
   expect(readdirSync(folder)).toEqual([]);
+});
+
+// In a linked worktree, .git is a file that points to the real folder.
+test("fails when the .git file points nowhere, so nobody thinks hooks are on", () => {
+  writeFileSync(join(folder, ".git"), "gitdir: ./missing\n");
+
+  expect(runScript().status).not.toBe(0);
 });
