@@ -95,6 +95,15 @@ If the spec and an accepted decision disagree, the decision wins. Point out the 
 
 ## Commands
 
-None yet. The first foundations issue adds them.
+| Command | Does |
+|---|---|
+| `pnpm install` | Installs everything and turns on the git hooks |
+| `pnpm check` | Every check below, stopping at the first failure |
+| `pnpm typecheck` | Types |
+| `pnpm unused` | Unused code and dependencies |
+| `pnpm format:check` | Formatting, changing nothing |
+| `pnpm format` | Fixes formatting. Not part of `pnpm check` |
+| `pnpm test` | Tests |
+| `pnpm test:guards` | Tests for the guards in `.claude/hooks/` |
 
-Always use pnpm, never npm. Lint is Oxlint, not ESLint (decision 0007).
+Always use pnpm, never npm. Lint will be Oxlint, not ESLint (decision 0007). The next foundations issue adds it.

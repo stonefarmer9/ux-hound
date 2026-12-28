@@ -1,0 +1,10 @@
+packages:
+  - packages/*
+
+saveExact: true
+
+# Fail the install, rather than warn, on a Node version we don't support.
+engineStrict: true
+
+# Three days, in minutes. Hijacked packages are usually found and removed sooner.
+minimumReleaseAge: 4320

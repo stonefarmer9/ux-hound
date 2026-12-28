@@ -1,0 +1,9 @@
+# Laid out by hand
+*.md
+
+# Guards, agent files and other agents' worktrees
+.claude/
+
+# Generated
+pnpm-lock.yaml
+/results/

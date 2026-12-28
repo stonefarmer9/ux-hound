@@ -1,0 +1,27 @@
+{
+  "name": "ux-hound-workspace",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "check": "pnpm typecheck && pnpm unused && pnpm format:check && pnpm test && pnpm test:guards",
+    "typecheck": "tsc && pnpm --recursive exec tsc",
+    "unused": "knip",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:guards": "node --test .claude/hooks/guard.test.mjs",
+    "prepare": "node tooling/enable-git-hooks.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "knip": "6.58.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
