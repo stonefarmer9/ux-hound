@@ -37,6 +37,8 @@ test.each([
   "Resolves: #12",
   "## Summary\r\n\r\nCloses #12\r\n",
   "Closes #12. To repeat, this closes #12.",
+  "<!-- a -->\nCloses #12\n<!-- b -->",
+  "```\na\n```\nCloses #12\n```\nb\n```",
 ])("passes with one linked issue: %j", (description) => {
   expect(check(description).passed).toBe(true);
 });
@@ -48,6 +50,9 @@ test.each([
   ["Discloses #12", "no linked issue"],
   ["Closes someone/else#12", "no linked issue"],
   ["<!-- Closes #12 -->", "no linked issue"],
+  ["<!-- note\nCloses #12\n-->", "no linked issue"],
+  ["```\na ` b\nCloses #12\n```", "no linked issue"],
+  ["Refs #12", "no linked issue"],
   ["Write `Closes #12` at the top", "no linked issue"],
   ["Closes #12 and fixes #13", "2 linked issues: #12, #13"],
 ])("fails and says why: %j", (description, reason) => {
@@ -65,6 +70,7 @@ test("leaves out Dependabot, and pull requests labelled planning", () => {
 
 test("isn't fooled by a similar name or label", () => {
   expect(check("", { author: "dependabot" }).passed).toBe(false);
+  expect(check("", { author: "renovate[bot]" }).passed).toBe(false);
   expect(check("", { labels: '["not planning"]' }).passed).toBe(false);
 });
 

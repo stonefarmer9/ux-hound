@@ -9,17 +9,6 @@ const workflows = readdirSync(folder).map((name) => ({
 }));
 
 describe.each(workflows)("$name", ({ lines }) => {
-  // GitHub pastes ${{ }} into a command before it runs, so text a stranger
-  // wrote could become part of it. In env, it stays text.
-  test("only uses expressions as settings, never in a command", () => {
-    const setting = /^\s*(?:- )?(?!run:|script:)[\w-]+: [^|>]/;
-    const elsewhere = lines.filter(
-      (line) => line.includes("${{") && !setting.test(line),
-    );
-
-    expect(elsewhere).toEqual([]);
-  });
-
   test("pins every action to a full commit, and names its version", () => {
     const actions = lines.filter((line) => /\buses:/.test(line));
 
@@ -37,15 +26,77 @@ describe.each(workflows)("$name", ({ lines }) => {
   });
 });
 
+const check = workflows.find(({ name }) => name === "check.yml")?.lines ?? [];
+const linesWith = (text: string) =>
+  check.filter((line) => line.includes(text)).map((line) => line.trim());
+
+// These two lists are exact on purpose. One wrong word here could turn a failing
+// pull request green, so changing either should be a decision.
+test("runs these commands, and nothing can excuse a failure", () => {
+  expect(linesWith("run:")).toEqual([
+    "- run: pnpm install --frozen-lockfile",
+    "- run: pnpm check",
+    "- run: pnpm install --frozen-lockfile",
+    "run: node tooling/linked-issue.ts",
+    '- run: test "$ALL_PASSED" = true',
+  ]);
+  expect(linesWith("if:")).toEqual([
+    "- if: github.event_name == 'pull_request'",
+    "if: ${{ always() }}",
+  ]);
+  expect(linesWith("continue-on-error")).toEqual([]);
+  expect(linesWith("persist-credentials: false")).toHaveLength(2);
+});
+
+// GitHub pastes ${{ }} in before anything runs, so in a command, text a stranger
+// wrote could become part of it. All of these are settings, where it stays text.
+test("only uses these expressions, none of them in a command", () => {
+  expect(linesWith("${{")).toEqual([
+    "group: check-${{ github.event.pull_request.number || github.sha }}",
+    "runs-on: ${{ matrix.os }}",
+    "node-version: ${{ matrix.node }}",
+    "PR_DESCRIPTION: ${{ github.event.pull_request.body }}",
+    "PR_AUTHOR: ${{ github.event.pull_request.user.login }}",
+    "PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}",
+    "if: ${{ always() }}",
+    "ALL_PASSED: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}",
+  ]);
+});
+
+test("runs on every system and Node version we support, whenever it should", () => {
+  expect(check.join("\n")).toContain(`
+on:
+  pull_request:
+    # "edited" and the label events run the linked issue check again.
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+  push:
+    branches: [main]
+`);
+  expect(check.join("\n")).toContain(`
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24, 26]
+`);
+});
+
+test("Oxlint, its type aware part and TypeScript are updated together", () => {
+  const dependabot = readFileSync(join(folder, "../dependabot.yml"), "utf8");
+
+  expect(dependabot).toContain(`    groups:
+      # Oxlint's type aware part is built from one exact TypeScript version, so
+      # these move together, major versions included. The first match wins.
+      lint-and-types:
+        patterns: [oxlint, oxlint-tsgolint, typescript]
+`);
+});
+
 test("the check job waits for every other job", () => {
-  const { lines = [] } =
-    workflows.find(({ name }) => name === "check.yml") ?? {};
-  const jobs = lines
-    .slice(lines.indexOf("jobs:"))
-    .flatMap((line) => /^ {2}([\w-]+):$/.exec(line)?.[1] ?? []);
+  const jobs = check
+    .slice(check.indexOf("jobs:"))
+    .flatMap((line) => /^ {2}([\w-]+):/.exec(line)?.[1] ?? []);
   const others = jobs.filter((job) => job !== "check");
 
   expect(others.length).toBeGreaterThan(0);
-  expect(lines).toContain(`    needs: [${others.join(", ")}]`);
-  expect(lines).toContain("    if: ${{ always() }}");
+  expect(linesWith("needs:")).toEqual([`needs: [${others.join(", ")}]`]);
 });
