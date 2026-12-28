@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // No Node or browser types, so side effects don't compile here.
+    "types": []
+  },
+  "include": ["src"],
+  // Vitest's types bring Node's with them. The root config checks the tests.
+  "exclude": ["src/**/*.test.ts"]
+}
