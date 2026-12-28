@@ -1,0 +1,33 @@
+---
+name: plan-issue
+description: Turn a GitHub issue into a short, scoped plan for approval before any code is written. Use at the start of work on any issue.
+argument-hint: "[issue-number]"
+---
+
+# Plan issue $ARGUMENTS
+
+Produce a plan. Do not edit files or create a branch during this skill.
+
+1. Read the issue with `gh issue view $ARGUMENTS --comments`.
+2. Check it has acceptance criteria, exclusions and allowed paths. If any is missing or vague, propose wording and stop until Georges agrees it.
+3. Read the related parts of `docs/spec.md`, any accepted decisions, and the code you expect to change.
+4. Write the plan in this form:
+
+   ```markdown
+   ## Plan
+   **Approach:** two or three sentences.
+   **Files:** each file to add or change, with the reason.
+   **Tests:** one line per acceptance criterion, saying what proves it.
+   **Not doing:** tempting nearby work that is excluded.
+   **Risks and questions:** anything that needs an answer first.
+   **Size:** estimated changed lines.
+   ```
+
+5. Check the plan:
+   - Every file is under an allowed path.
+   - Every acceptance criterion has a test.
+   - It is under about 300 changed lines. If not, propose a split into separate issues.
+   - A hard to reverse choice has a decision in `docs/decisions/`, or the plan says one is needed.
+6. Show the plan to Georges and stop. When he approves it, post the approved version as a comment on the issue, then create the branch.
+
+If the work later moves away from the plan, stop, explain why and get the change approved.

@@ -1,0 +1,58 @@
+# UX Hound
+
+A local, open source tool that finds UX issues in web apps, traces them to source code, suggests fixes and scores the experience. The full spec is `docs/spec.md`. Read the sections that apply to your issue before planning.
+
+The product is called UX Hound. The command and package are `ux-hound`.
+
+## Current stage
+
+Setting up. The code architecture is decided (`docs/decisions/`, 0001 to 0003), but the tooling that enforces it does not exist yet. Until `pnpm check` works, the only code allowed is the issue that sets it up. Update this section when that changes.
+
+## How work happens
+
+1. Every change starts from a GitHub issue with acceptance criteria, exclusions and allowed paths. No issue, no change.
+2. Run `/plan-issue <number>`. Georges approves the plan before any code is written.
+3. Work on a branch named `<issue>-<short-name>`, such as `12-near-miss-rule`.
+4. Open a pull request that links the issue and shows test evidence.
+5. Georges merges. Never merge, push to `main` or force push.
+
+## Scope
+
+- Change only files under the issue's allowed paths. If you need another file, stop and ask.
+- One issue per pull request, under about 300 changed lines, not counting lockfiles and generated files. If it will be larger, propose a split.
+- If you spot an unrelated problem, suggest a new issue. Do not fix it on this branch.
+- Ask before adding a dependency. Say what it replaces and why it is worth it.
+
+## Code standards
+
+Read decisions 0002 and 0003 in `docs/decisions/` before writing code, and use the `write-code` and `write-tests` skills. The standards most often broken:
+
+- Never cast: no `as`, `<Type>value`, `any`, `!`, `@ts-ignore`, `@ts-expect-error` or custom type guards (`value is Type`), including in tests. Only `as const` and `satisfies` are allowed. If you want a cast, the types are wrong, so fix them.
+- Parse outside data with Zod at the edge, and derive its type from the schema.
+- Return expected failures as a `Result`. Throw only for bugs. Never swallow an error.
+- `core`, `rules` and `report` have no side effects. Pass in the time and anything else from outside.
+- Follow the package import table. Never import another package's internal files.
+- Never turn off a lint rule to get a change through.
+
+## Rules for the product
+
+- Rules are plain functions over captured data. They never drive the browser.
+- The engine knows nothing about the CLI, report or UI.
+- Every finding has evidence, a severity and a confidence. Severity and confidence stay separate.
+- If a cause is uncertain, report "Cause not found". Never guess.
+- Nothing leaves the user's machine unless they pass `--llm`.
+- Nothing outside the tracer may assume React.
+
+## The answer key is off limits
+
+The test store is a separate project, `hollowmere-store`. Never read, search or print its `answers/` folder, by any method, and never ask for its contents. Rules written to match known answers would make the accuracy results worthless. Never name the store's pages, selectors or components in product code or tests; write your own fixtures.
+
+## Decisions
+
+Record a decision in `docs/decisions/` when it is hard to reverse, affects more than one package, or changes the spec. Copy `docs/decisions/template.md`. Only Georges marks one as accepted.
+
+If the spec and an accepted decision disagree, the decision wins. Point out the mismatch so the spec can be fixed.
+
+## Commands
+
+None yet. Add install, test, lint and typecheck commands here once the tooling exists.
