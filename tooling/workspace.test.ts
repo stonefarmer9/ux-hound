@@ -8,7 +8,7 @@ const readFromRoot = (name: string) =>
 
 test("pnpm check runs every check and stops at the first failure", () => {
   expect(readFromRoot("package.json")).toContain(
-    '"check": "pnpm typecheck && pnpm unused && pnpm format:check && pnpm test && pnpm test:guards"',
+    '"check": "pnpm typecheck && pnpm lint && pnpm unused && pnpm format:check && pnpm test && pnpm test:guards"',
   );
 });
 
