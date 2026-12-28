@@ -227,7 +227,7 @@ This is the riskiest part of the project and should be proved first.
 3. It reads that component and the styles or handlers related to the finding.
 4. It reports a cause, a confidence and a suggested change.
 
-**Mapping approach:** a development-only build plugin adds source locations to rendered elements. Relying on React internals is fragile: React 19 removed the `_debugSource` field that older tools used. Start with a Vite plugin.
+**Mapping approach:** a development-only build plugin adds source locations to rendered elements. Relying on React internals is fragile: React 19 removed the `_debugSource` field that older tools used. Start with a Vite plugin (decision 0004).
 
 **Fallback:** without the plugin, search source for matching text, test IDs and class names, and lower the confidence.
 
@@ -329,7 +329,7 @@ type Rule<Options> = {
 
 ### Packages
 
-See decision 0002 for what each package may import.
+See decisions 0002 and 0004 for what each package may import.
 
 ```text
 packages/
@@ -415,5 +415,4 @@ If milestone 0 fails, narrow tracing to style issues only before building anythi
 
 1. Is UX Hound the final name, and is `ux-hound` free on npm?
 2. Which LLM provider comes first?
-3. Is Vite-only tracing enough for v1, or is Next.js needed too?
-4. Which open source apps should be used for the manual accuracy test?
+3. Which open source apps should be used for the manual accuracy test?

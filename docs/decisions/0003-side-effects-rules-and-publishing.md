@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 28 December 2026
+**Changed by:** 0004, which allows two public imports
 
 ## Context
 

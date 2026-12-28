@@ -6,7 +6,7 @@ The product is called UX Hound. The command and package are `ux-hound`.
 
 ## Current stage
 
-Setting up. The code architecture is decided (`docs/decisions/`, 0001 to 0003), but the tooling that enforces it does not exist yet. Until `pnpm check` works, the only code allowed is the issue that sets it up. Update this section when that changes.
+Setting up. The code architecture is decided (`docs/decisions/`, 0001 to 0004), but the tooling that enforces it does not exist yet. Until `pnpm check` works, the only code allowed is the issue that sets it up. Update this section when that changes.
 
 ## How work happens
 
@@ -51,7 +51,7 @@ Plan and build in the main session, because subagents can't ask Georges question
 
 ## Code standards
 
-Read decisions 0002 and 0003 in `docs/decisions/` before writing code, and use the `write-code` and `write-tests` skills. The standards most often broken:
+Read decisions 0002 to 0004 in `docs/decisions/` before writing code, and use the `write-code` and `write-tests` skills. The standards most often broken:
 
 - Never cast: no `as`, `<Type>value`, `any`, `!`, `@ts-ignore`, `@ts-expect-error` or custom type guards (`value is Type`), including in tests. Only `as const` and `satisfies` are allowed. If you want a cast, the types are wrong, so fix them.
 - Parse outside data with Zod at the edge, and derive its type from the schema.
