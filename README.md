@@ -5,5 +5,6 @@ A local, open source tool that finds user experience issues in web apps, traces 
 **Status:** in design. There is nothing to run yet.
 
 - [Spec](docs/spec.md)
+- [Build plan](docs/plan.md)
 - [Decisions](docs/decisions/)
 - [How we work](CLAUDE.md)

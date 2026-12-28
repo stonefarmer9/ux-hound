@@ -1,6 +1,6 @@
 # UX Hound
 
-A local, open source tool that finds UX issues in web apps, traces them to source code, suggests fixes and scores the experience. The full spec is `docs/spec.md`. Read the sections that apply to your issue before planning.
+A local, open source tool that finds UX issues in web apps, traces them to source code, suggests fixes and scores the experience. The full spec is `docs/spec.md`, and `docs/plan.md` says what gets built in what order. Read the sections that apply to your issue before planning.
 
 The product is called UX Hound. The command and package are `ux-hound`.
 

@@ -314,7 +314,7 @@ UI ───┘      │                       └──> CI output (v2)
 - The engine knows nothing about the CLI, UI or report.
 - Rules are plain functions over captured data. They never drive the browser, so they can be unit tested without one.
 - Interactions such as clicking and scrolling belong to the collector.
-- LLM providers sit behind a small interface, which leaves room for local models.
+- Users choose their own LLM. Providers sit behind a small interface, and nothing outside it knows which one is in use. Claude comes first because it is what we test with, not because it is the default.
 
 ### Rule interface
 
@@ -349,7 +349,7 @@ TypeScript, Playwright, axe-core, Zod, React (report and UI), Vitest.
 ## 12. Privacy
 
 - Everything runs locally and nothing is sent anywhere by default.
-- `--llm` is opt-in and uses the user's own API key, read from an environment variable.
+- `--llm` is opt-in and uses the provider the user has configured. There is no default. Any API key is the user's own, read from an environment variable, and a model running locally needs none.
 - Before the first LLM call, the CLI states what will be sent and to which provider.
 - The v1 LLM review sends visible page text only, not source code.
 - Screenshots and reports may contain personal data, so the output folder should be added to `.gitignore`.
@@ -387,19 +387,7 @@ A second, hidden set of planted issues is needed before release, to catch rules 
 
 ## 15. Milestones
 
-| # | Deliverable | Done when |
-|---|---|---|
-| Setup | Tooling and CI | `pnpm check` enforces every standard in decisions 0002 and 0003 |
-| Design | Recording format | Accepted as a decision |
-| 0 | Tracing spike | 10 planted issues in one React app; at least 7 traced to the right file |
-| 1 | Engine, findings schema, CLI, two layout rules | One command produces valid JSON |
-| 2 | HTML report | Findings show annotated screenshots |
-| 3 | Remaining rules, axe-core, scoring, config | All v1 metrics work on the demo app |
-| 4 | Source tracing in the main tool | Accuracy targets met |
-| 5 | LLM text review | Works, and the tool remains useful without it |
-| 6 | Release | README, demo GIF, accuracy results |
-
-If milestone 0 fails, narrow tracing to style issues only before building anything else.
+See [the build plan](plan.md).
 
 ## 16. Risks
 
@@ -414,5 +402,4 @@ If milestone 0 fails, narrow tracing to style issues only before building anythi
 ## 17. Open questions
 
 1. Is UX Hound the final name, and is `ux-hound` free on npm?
-2. Which LLM provider comes first?
-3. Which open source apps should be used for the manual accuracy test?
+2. Which open source apps should be used for the manual accuracy test?
