@@ -86,12 +86,17 @@ on:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24, 26]
+    runs-on: \${{ matrix.os }}
 `);
 });
 
-test("Oxlint, its type aware part and TypeScript are updated together", () => {
+test("updates are weekly, with Oxlint and TypeScript together", () => {
   const dependabot = readFileSync(join(folder, "../dependabot.yml"), "utf8");
 
+  expect(dependabot.match(/interval: .*/g)).toEqual([
+    "interval: weekly",
+    "interval: weekly",
+  ]);
   expect(dependabot).toContain(`    groups:
       # Oxlint's type aware part is built from one exact TypeScript version, so
       # these move together, major versions included. The first match wins.

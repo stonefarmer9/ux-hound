@@ -35,6 +35,8 @@ test.each([
   "Closes #12",
   "fixes #12, which was annoying",
   "Resolves: #12",
+  "close #12",
+  "A stray ` here\n\nCloses #12\n\nand ` here",
   "## Summary\r\n\r\nCloses #12\r\n",
   "Closes #12. To repeat, this closes #12.",
   "<!-- a -->\nCloses #12\n<!-- b -->",
@@ -53,6 +55,14 @@ test.each([
   ["<!-- note\nCloses #12\n-->", "no linked issue"],
   ["```\na ` b\nCloses #12\n```", "no linked issue"],
   ["Refs #12", "no linked issue"],
+  ["~~~\nCloses #12\n~~~", "no linked issue"],
+  ["<!-- never closed\nCloses #12", "no linked issue"],
+  ["Closes #12, close #13, fixed #14", "3 linked issues: #12, #13, #14"],
+  ["Closes #12 and closes a/b#13", "2 linked issues: #12, a/b#13"],
+  [
+    "Closes #12 and closes https://github.com/a/b/issues/13",
+    "2 linked issues: #12, https://github.com/a/b/issues/13",
+  ],
   ["Write `Closes #12` at the top", "no linked issue"],
   ["Closes #12 and fixes #13", "2 linked issues: #12, #13"],
 ])("fails and says why: %j", (description, reason) => {

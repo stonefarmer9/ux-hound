@@ -11,10 +11,15 @@ const PullRequest = z.object({
     .pipe(z.array(z.string())),
 });
 
+// Comments, code blocks, and code within a paragraph. GitHub ignores links there.
+const HIDDEN = /<!--.*?(?:-->|$)|```.*?```|~~~.*?~~~|`(?:(?!\n\s*\n)[^`])*`/gs;
+
+// Every way GitHub lets a pull request close an issue, here or in another repo.
+const LINK =
+  /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+((?:[\w.-]+\/[\w.-]+)?#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)\b/gi;
+
 function findLinkedIssues(description: string): string[] {
-  // GitHub ignores links in comments and code, so we do too.
-  const visible = description.replaceAll(/<!--.*?-->|```.*?```|`[^`]*`/gs, "");
-  const links = visible.matchAll(/\b(?:closes|fixes|resolves):?\s+(#\d+)\b/gi);
+  const links = description.replaceAll(HIDDEN, "").matchAll(LINK);
   return [...new Set([...links].flatMap(([, issue]) => issue ?? []))];
 }
 
@@ -25,9 +30,11 @@ const isExempt =
   // Only people with write access can add a label.
   pullRequest.PR_LABELS.includes("planning");
 
-if (!isExempt && issues.length !== 1) {
+const linksHere = issues.some((issue) => issue.startsWith("#"));
+
+if (!isExempt && !(linksHere && issues.length === 1)) {
   const found =
-    issues.length === 0
+    issues.length < 2
       ? "no linked issue"
       : `${issues.length} linked issues: ${issues.join(", ")}`;
   console.error(`This pull request has ${found}.
