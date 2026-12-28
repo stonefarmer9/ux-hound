@@ -21,7 +21,7 @@ Stop and report instead of carrying on if the job would touch more than 30 files
 
 Never improve, tidy or reformat anything along the way.
 
-If you had to stop before finishing, start your reply with `**Stopped:**` and say what you need. Never write **Done** for a job that isn't finished, because it triggers the "job's done" banner.
+If you had to stop before finishing, start your reply with `**Stopped:**` and say what you need. Never write **Done** for a job that isn't finished.
 
 If you finished, reply in this form, with **Done** first:
 

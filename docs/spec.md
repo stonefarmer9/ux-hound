@@ -124,17 +124,17 @@ Rules set confidence from how directly they measured the problem. LLM findings a
 
 ## 7. v1 rules
 
-Thresholds are starting points to tune against the demo app. All are configurable.
+Thresholds are starting points, tuned on our own fixtures and never on the demo app, because that would make its accuracy results meaningless. All are configurable.
 
 | ID | Checks | Initial threshold | Cause |
 |---|---|---|---|
 | `layout/near-miss-alignment` | Sibling edges that nearly line up | 1 to 6px off a shared edge | 4 |
 | `layout/spacing-consistency` | Gaps between repeated siblings | Differ by more than 4px | 4 |
 | `layout/group-proximity` | Gaps inside a group against gaps between groups | Inner gap at least as large as outer gap | 5 |
-| `layout/crowding` | Share of viewport filled, and gaps between interactive elements | Tune on demo app | 3 |
+| `layout/crowding` | Share of viewport filled, and gaps between interactive elements | Tune on fixtures | 3 |
 | `choice/competing-actions` | Primary-styled actions in one viewport | More than 1 | 1, 2 |
 | `motion/smoothness` | Dropped frames and layout shift while scrolling | Tune per device profile | 9 |
-| `motion/load` | Amount of movement, sideways entrances, scroll hijacking | Tune on demo app | 9 |
+| `motion/load` | Amount of movement, sideways entrances, scroll hijacking | Tune on fixtures | 9 |
 | `motion/reduced-motion` | Whether motion drops under `prefers-reduced-motion` | Any large movement remains | 9 |
 | `feedback/missing-state` | Visible response after an action, including failed requests | No change within 1 second | 7 |
 | `text/readability` | Reading level and sentence length | Configurable target level | 6 |
@@ -257,7 +257,7 @@ These points need checking against current Shopify documentation before the adap
 
 ## 10. Findings format
 
-Everything reads this format, so it is versioned from the start and validated with Zod.
+Everything reads this format, so it is versioned from the start and validated with Zod. This sketch shows the fields. In code, the type is derived from the Zod schema.
 
 ```ts
 type Finding = {
@@ -310,6 +310,7 @@ UI ───┘      │                       └──> CI output (v2)
              └── Scorer      turns findings into scores
 ```
 
+- "Engine" means the collector, rules, tracer and scorer together. It is not a package of its own.
 - The engine knows nothing about the CLI, UI or report.
 - Rules are plain functions over captured data. They never drive the browser, so they can be unit tested without one.
 - Interactions such as clicking and scrolling belong to the collector.
@@ -322,7 +323,7 @@ type Rule<Options> = {
   id: string;
   metric: MetricId;
   defaults: Options;
-  check(page: CapturedPage, options: Options): FindingDraft[];
+  check(recording: Recording, options: Options): FindingDraft[];
 };
 ```
 
@@ -368,7 +369,7 @@ The report must pass the tool's own checks.
 
 ## 14. Measuring accuracy
 
-The demo app (`hollowmere-store`, a React shop with 208 products) is a separate project, so agents building the tool don't see the answers. It contains 10 planted issues, one per v1 rule. They are listed in `answers/answer-key.json`, which the tool must never read, along with clean pages that should produce no findings. CI runs the tool against it and publishes:
+The demo app (`hollowmere-store`, a React shop with 208 products) is a separate project, so agents building the tool don't see the answers. It contains 10 planted issues, one per v1 rule. They are listed in `answers/answer-key.json`, which the tool must never read, along with clean pages that should produce no findings. A benchmark command, run by hand, scores the tool against it. We publish:
 
 - **Found:** share of planted issues detected
 - **Correct:** share of reported issues that are real
@@ -388,13 +389,15 @@ A second, hidden set of planted issues is needed before release, to catch rules 
 
 | # | Deliverable | Done when |
 |---|---|---|
+| Setup | Tooling and CI | `pnpm check` enforces every standard in decisions 0002 and 0003 |
+| Design | Recording format | Accepted as a decision |
 | 0 | Tracing spike | 10 planted issues in one React app; at least 7 traced to the right file |
 | 1 | Engine, findings schema, CLI, two layout rules | One command produces valid JSON |
 | 2 | HTML report | Findings show annotated screenshots |
 | 3 | Remaining rules, axe-core, scoring, config | All v1 metrics work on the demo app |
 | 4 | Source tracing in the main tool | Accuracy targets met |
 | 5 | LLM text review | Works, and the tool remains useful without it |
-| 6 | Release | README, demo GIF, accuracy results, contributor guide |
+| 6 | Release | README, demo GIF, accuracy results |
 
 If milestone 0 fails, narrow tracing to style issues only before building anything else.
 

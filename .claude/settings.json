@@ -1,51 +1,72 @@
 {
   "permissions": {
-    "deny": [
-      "Read(~/Desktop/hollowmere-store/answers/**)",
-      "Read(//**/hollowmere-store/answers/**)",
-      "Bash(gh pr merge *)",
-      "Bash(git push --force *)",
-      "Bash(git push -f *)",
-      "Bash(git push origin main)"
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(pnpm check)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm install)",
+      "Bash(pnpm install --frozen-lockfile)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git mv *)",
+      "Bash(git cherry-pick *)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)"
     ],
     "ask": [
       "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git rebase *)",
+      "Bash(gh api *)",
+      "Bash(gh repo *)",
+      "Bash(gh issue create *)",
+      "Bash(gh issue comment *)",
+      "Bash(gh issue edit *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr comment *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm remove *)",
       "Edit(/CLAUDE.md)",
-      "Edit(/.claude/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/agents/**)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/skills/**)",
+      "Edit(/.github/workflows/**)",
       "Edit(/docs/spec.md)",
       "Edit(/docs/decisions/**)"
+    ],
+    "deny": [
+      "Read(//**/hollowmere-store/answers/**)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Bash(gh pr merge *)",
+      "Bash(gh repo delete *)",
+      "Bash(npm install *)",
+      "Bash(npm publish *)",
+      "Bash(pnpm publish *)"
     ]
   },
   "worktree": {
     "baseRef": "head"
   },
   "hooks": {
-    "SubagentStart": [
+    "PreToolUse": [
       {
-        "matcher": "peon",
+        "matcher": "Bash|Read|Grep|Glob|Edit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/peon-banner.mjs",
-              "start"
-            ],
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "matcher": "peon",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/.claude/hooks/peon-banner.mjs",
-              "stop"
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"
             ],
             "timeout": 10
           }

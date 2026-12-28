@@ -3,6 +3,11 @@ dist
 .DS_Store
 .env
 .env.*
+!.env.example
+coverage
+*.tsbuildinfo
+.ux-hound/
 .claude/settings.local.json
+.claude/local/
 CLAUDE.local.md
 .claude/worktrees/

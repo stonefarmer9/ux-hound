@@ -20,8 +20,8 @@ Don't test the compiler, Zod, Playwright or React.
 ## How to write one
 
 ```ts
-test('reports an edge that is 3px out of line', () => {
-  const recording = buildRecording({ elements: [box({ left: 100 }), box({ left: 103 })] });
+test('reports an edge that is slightly out of line', () => {
+  const recording = buildRecording({ elements: [box({ left: 100 }), box({ left: 105 })] });
 
   const findings = nearMissAlignment.check(recording, nearMissAlignment.defaults);
 
